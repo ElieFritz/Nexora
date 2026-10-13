@@ -85,7 +85,7 @@ async function startServer() {
         success: true,
         isLive: false,
         source: "Mode Démonstration",
-        message: "Aucune clé API : affiches et cotes de démonstration. Sans historique, λ et μ sont déduits des cotes, donc aucune valeur n'est attendue.",
+        message: "Aucune clé API : matchs et cotes d'exemple. Le modèle reprend ici les cotes du marché, il ne trouve donc pas d'avantage.",
         mode,
         matchesCount: DEMO_MATCHES.length,
         matches: DEMO_MATCHES

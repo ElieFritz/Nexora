@@ -1,18 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QuantBet Stochastique & PMUC</title>
-    <meta name="description" content="Moteur d'ingénierie quantitative et modélisation stochastique (Poisson, Dixon-Coles, Plackett-Luce & Henery) pour paris sportifs et hippiques, arbitrage financier, critère de Kelly et simulations Monte-Carlo." />
-    <meta property="og:title" content="QuantBet Stochastique & PMUC" />
-    <meta property="og:description" content="Moteur d'ingénierie quantitative et modélisation stochastique (Poisson, Dixon-Coles, Plackett-Luce & Henery) pour paris sportifs et hippiques, arbitrage financier, critère de Kelly et simulations Monte-Carlo." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>QuantBet · Analyse de paris sportifs</title>
+    <meta name="description" content="Analysez les matchs de football et les courses PMU avec des estimations de probabilités, des mises conseillées et une simulation de votre capital." />
+    <meta property="og:title" content="QuantBet · Analyse de paris sportifs" />
+    <meta property="og:description" content="Analysez les matchs de football et les courses PMU avec des estimations de probabilités, des mises conseillées et une simulation de votre capital." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Applique le thème choisi avant le premier rendu, pour éviter un flash de couleurs.
+      try {
+        var theme = localStorage.getItem("quantbet_theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

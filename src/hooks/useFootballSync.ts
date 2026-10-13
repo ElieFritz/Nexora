@@ -62,7 +62,7 @@ export function useFootballSync(): FootballSyncState {
   const [matches, setMatches] = useState<FootballMatch[]>(DEMO_MATCHES);
   const [sourceStatus, setSourceStatus] = useState<SourceStatus>({
     source: "Mode Démonstration",
-    message: "Affiches et cotes de démonstration. Sans historique, λ et μ sont déduits des cotes : aucune valeur n'est attendue.",
+    message: "Matchs et cotes d'exemple. Le modèle reprend ici les cotes du marché : il ne trouve donc pas d'avantage.",
     isLive: false,
   });
 

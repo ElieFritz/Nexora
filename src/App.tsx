@@ -1,32 +1,39 @@
-import React, { Suspense, lazy, useMemo, useState } from "react";
-import { Header } from "./components/Header";
+import React, { Suspense, lazy, useMemo } from "react";
 import { FootballTab } from "./components/FootballTab";
+import { AppFooter, AppHeader, BottomNav, TAB_IDS, type TabId } from "./components/layout/AppShell";
+import type { SimulatedPortfolio } from "./components/BankrollTab";
 import { useFootballSync } from "./hooks/useFootballSync";
 import { useFootballAnalysis } from "./hooks/useFootballAnalysis";
+import { useHashTab } from "./hooks/useHashTab";
+import { usePersistentNumber } from "./hooks/usePersistentNumber";
+import { useTheme } from "./hooks/useTheme";
+import { betLabel } from "./lib/labels";
 import { EXAMPLE_PORTFOLIO, type SimulatedBet } from "./utils/monteCarlo";
-import type { SimulatedPortfolio } from "./components/BankrollTab";
 
-// Onglets secondaires chargés à la demande : ils sortent du bundle initial.
+// Onglets secondaires chargés à la demande : Recharts n'est téléchargé que pour la bankroll.
 const PMUCTab = lazy(() => import("./components/PMUCTab").then((m) => ({ default: m.PMUCTab })));
 const BankrollTab = lazy(() => import("./components/BankrollTab").then((m) => ({ default: m.BankrollTab })));
-const CodeExportTab = lazy(() => import("./components/CodeExportTab").then((m) => ({ default: m.CodeExportTab })));
+const PythonTab = lazy(() => import("./components/PythonTab").then((m) => ({ default: m.PythonTab })));
+
+const TICKET_NAMES = { securite: "Combiné sûr", valeur: "Combiné valeur" } as const;
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>("football");
-  const [bankrollTotal, setBankrollTotal] = useState<number>(10000); // 10 000 FCFA par défaut
-  const [fractionalKellyC, setFractionalKellyC] = useState<number>(0.25); // Quart de Kelly
+  const [tab, selectTab] = useHashTab<TabId>(TAB_IDS, "football");
+  const { theme, toggle } = useTheme();
+  const [bankrollTotal, setBankrollTotal] = usePersistentNumber("quantbet_bankroll", 10000, (v) => v >= 500);
+  const [fractionalKellyC, setFractionalKellyC] = usePersistentNumber("quantbet_kelly_c", 0.25, (v) => v > 0 && v <= 1);
 
-  // Données et analyse portées ici : changer d'onglet ne perd plus la synchronisation.
+  // Données et analyse portées ici : changer d'onglet ne perd ni la synchronisation ni les calculs.
   const sync = useFootballSync();
   const analysis = useFootballAnalysis(sync.matches, bankrollTotal, fractionalKellyC);
 
-  // Le risque simulé est celui des paris réellement retenus, à défaut un exemple signalé comme tel.
+  // Le risque simulé est celui des paris réellement conseillés ; à défaut, un exemple signalé comme tel.
   const portfolio = useMemo<SimulatedPortfolio>(() => {
     const bets: SimulatedBet[] = [];
     for (const evaluation of analysis.evaluations) {
       if (evaluation.status === "retenu" && evaluation.best && evaluation.stake > 0) {
         bets.push({
-          name: `${evaluation.best.label} (${evaluation.best.matchLabel})`,
+          name: betLabel(evaluation.best, evaluation.match),
           prob: evaluation.best.prob,
           odds: evaluation.best.odds,
           kellyStakePct: evaluation.kellyFraction * 100,
@@ -35,7 +42,12 @@ export default function App() {
     }
     for (const ticket of analysis.tickets) {
       if (ticket.playable) {
-        bets.push({ name: ticket.title, prob: ticket.jointProb, odds: ticket.cumOdds, kellyStakePct: ticket.kellyFraction * 100 });
+        bets.push({
+          name: TICKET_NAMES[ticket.kind],
+          prob: ticket.jointProb,
+          odds: ticket.cumOdds,
+          kellyStakePct: ticket.kellyFraction * 100,
+        });
       }
     }
     if (bets.length > 0) return { bets, isExample: false };
@@ -46,23 +58,38 @@ export default function App() {
   }, [analysis, fractionalKellyC]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
-      <Header bankrollTotal={bankrollTotal} activeTab={activeTab} setActiveTab={setActiveTab} />
+    <div className="min-h-dvh bg-canvas text-ink">
+      <button
+        type="button"
+        onClick={() => document.getElementById("contenu")?.focus()}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
+      >
+        Aller au contenu
+      </button>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {activeTab === "football" && (
+      <AppHeader
+        activeTab={tab}
+        onSelectTab={selectTab}
+        bankroll={bankrollTotal}
+        isLive={sync.sourceStatus.isLive}
+        theme={theme}
+        onToggleTheme={toggle}
+      />
+
+      <main id="contenu" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-8 pt-6 outline-none sm:px-6 sm:pt-8">
+        {tab === "football" && (
           <FootballTab
             sync={sync}
             analysis={analysis}
             bankrollTotal={bankrollTotal}
             setBankrollTotal={setBankrollTotal}
+            fractionalKellyC={fractionalKellyC}
+            setFractionalKellyC={setFractionalKellyC}
           />
         )}
-
-        <Suspense fallback={<div className="h-64 rounded-xl bg-slate-900 border border-slate-800 animate-pulse" />}>
-          {activeTab === "pmuc" && <PMUCTab bankrollTotal={bankrollTotal} />}
-
-          {activeTab === "bankroll" && (
+        <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>
+          {tab === "pmu" && <PMUCTab />}
+          {tab === "bankroll" && (
             <BankrollTab
               bankrollTotal={bankrollTotal}
               setBankrollTotal={setBankrollTotal}
@@ -71,25 +98,12 @@ export default function App() {
               portfolio={portfolio}
             />
           )}
-
-          {activeTab === "code" && <CodeExportTab />}
+          {tab === "python" && <PythonTab />}
         </Suspense>
       </main>
 
-      <footer className="border-t border-slate-900 bg-slate-950 py-4 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>QuantBet Stochastic Engine v2.5 • Modélisation Bivariée & Ordinale</span>
-          </div>
-          <div className="flex items-center gap-4 text-[11px]">
-            <span>Dixon-Coles par maximum de vraisemblance</span>
-            <span>Plackett-Luce & Henery</span>
-            <span>Fractional Kelly c={fractionalKellyC.toFixed(2)}</span>
-            <span>Monte-Carlo 10k</span>
-          </div>
-        </div>
-      </footer>
+      <AppFooter />
+      <BottomNav activeTab={tab} onSelectTab={selectTab} />
     </div>
   );
 }
