@@ -1,170 +1,116 @@
-import { MatchInput, MarketAnalysis } from "../types";
+import type { MarketProbabilities, ScoreModel } from "../types";
 
-/**
- * Calcul factoriel pour la loi de Poisson discrète
- */
-function factorial(n: number): number {
-  if (n <= 1) return 1;
-  let res = 1;
-  for (let i = 2; i <= n; i++) res *= i;
-  return res;
+/** Taille de l'inspecteur de matrice affiché dans l'interface. */
+export const DISPLAY_GRID = 8;
+/** Masse de probabilité tolérée hors grille, pour chaque équipe. */
+export const TAIL_EPSILON = 1e-12;
+/** Garde-fou : une grille plus grande n'a aucun sens pour le football. */
+const MAX_GRID = 64;
+/** Bornes de λ et μ acceptées par le moteur. */
+export const MIN_RATE = 0.05;
+export const MAX_RATE = 10;
+
+export function clampRate(rate: number): number {
+  if (!Number.isFinite(rate)) return MIN_RATE;
+  return Math.min(MAX_RATE, Math.max(MIN_RATE, rate));
 }
 
-/**
- * Fonction de masse de probabilité (PMF) de la loi de Poisson :
- * P(X = k) = (lambda^k * exp(-lambda)) / k!
- */
-export function poissonPmf(k: number, lmbda: number): number {
-  if (lmbda <= 0 || k < 0) return 0;
-  return (Math.pow(lmbda, k) * Math.exp(-lmbda)) / factorial(k);
+/** Loi de Poisson P(X = k) pour k = 0..n−1, par récurrence p(k) = p(k−1)·λ/k. Coût O(n). */
+export function poissonVector(lambda: number, n: number): Float64Array {
+  const p = new Float64Array(n);
+  p[0] = Math.exp(-lambda);
+  for (let k = 1; k < n; k++) p[k] = (p[k - 1] * lambda) / k;
+  return p;
 }
 
-/**
- * Facteur de correction de dépendance bivariée de Dixon & Coles (1997)
- * pour corriger la sous-estimation systématique des scores faibles (0-0, 1-0, 0-1, 1-1).
- */
-export function tauDixonColes(x: number, y: number, lmbda: number, mu: number, rho = -0.06): number {
-  if (x === 0 && y === 0) {
-    return 1.0 - (lmbda * mu * rho);
-  } else if (x === 0 && y === 1) {
-    return 1.0 + (lmbda * rho);
-  } else if (x === 1 && y === 0) {
-    return 1.0 + (mu * rho);
-  } else if (x === 1 && y === 1) {
-    return 1.0 - rho;
+/** Plus petite taille n telle que P(X ≥ n) < ε. */
+export function gridSizeFor(lambda: number, epsilon = TAIL_EPSILON): number {
+  let p = Math.exp(-lambda);
+  let cdf = p;
+  let k = 0;
+  while (1 - cdf >= epsilon && k < MAX_GRID - 1) {
+    k++;
+    p = (p * lambda) / k;
+    cdf += p;
   }
-  return 1.0;
+  return k + 1;
+}
+
+/** Intervalle de ρ qui garde les quatre facteurs τ de Dixon-Coles positifs. */
+export function rhoBounds(lambda: number, mu: number): [number, number] {
+  return [Math.max(-1 / lambda, -1 / mu), Math.min(1 / (lambda * mu), 1)];
 }
 
 /**
- * Analyse stochastique complète d'un match de football
+ * Loi jointe des scores de Dixon & Coles (1997) et marchés dérivés.
+ *
+ * La correction τ ne touche que les scores 0-0, 0-1, 1-0 et 1-1, et la somme de ses
+ * effets est nulle : la masse totale reste exactement 1 sur une grille infinie. La
+ * grille est donc dimensionnée pour que la masse hors grille soit négligeable, et
+ * aucune renormalisation n'est appliquée. Coût O(n²) avec n ≈ λ + 7√λ + 10.
  */
-export function analyzeFootballMatch(
-  match: MatchInput,
-  gamma = 0.25, // Avantage terrain
-  rho = -0.06,  // Dépendance Dixon-Coles
-  fractionalKelly = 0.25
-): MarketAnalysis {
-  // Ajustement de division : divFactor = 0.45 * deltaDiv
-  // Si deltaDiv > 0 (l'équipe domicile est plus forte/division supérieure), le facteur augmente lambda et diminue mu
-  const divFactor = 0.45 * match.deltaDiv;
-  const lmbda = Math.max(0.2, Math.exp(match.alphaHome - match.betaAway + gamma + divFactor));
-  const mu = Math.max(0.2, Math.exp(match.alphaAway - match.betaHome - divFactor));
+export function scoreModel(lambdaIn: number, muIn: number, rhoIn: number): ScoreModel {
+  const lambda = clampRate(lambdaIn);
+  const mu = clampRate(muIn);
+  const [rhoLow, rhoHigh] = rhoBounds(lambda, mu);
+  const rho = Math.min(rhoHigh, Math.max(rhoLow, Number.isFinite(rhoIn) ? rhoIn : 0));
 
-  const GRID_SIZE = 8;
-  const scoreMatrix: number[][] = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+  const n = Math.max(DISPLAY_GRID, gridSizeFor(lambda), gridSizeFor(mu));
+  const px = poissonVector(lambda, n);
+  const py = poissonVector(mu, n);
+  const tau00 = 1 - lambda * mu * rho;
+  const tau01 = 1 + lambda * rho;
+  const tau10 = 1 + mu * rho;
+  const tau11 = 1 - rho;
 
-  let totalProb = 0;
-  for (let x = 0; x < GRID_SIZE; x++) {
-    const px = poissonPmf(x, lmbda);
-    for (let y = 0; y < GRID_SIZE; y++) {
-      const py = poissonPmf(y, mu);
-      const tau = tauDixonColes(x, y, lmbda, mu, rho);
-      const val = Math.max(0, px * py * tau);
-      scoreMatrix[x][y] = val;
-      totalProb += val;
-    }
-  }
+  let home = 0, draw = 0, away = 0;
+  let over15 = 0, over25 = 0, over35 = 0, bttsYes = 0;
+  let homeMinus1 = 0, homeMinus2 = 0, awayMinus1 = 0, awayMinus2 = 0;
+  let total = 0;
+  const displayMatrix: number[][] = [];
 
-  // Normalisation de la matrice pour sum = 1.0
-  if (totalProb > 0) {
-    for (let x = 0; x < GRID_SIZE; x++) {
-      for (let y = 0; y < GRID_SIZE; y++) {
-        scoreMatrix[x][y] /= totalProb;
+  for (let x = 0; x < n; x++) {
+    const row: number[] | null = x < DISPLAY_GRID ? new Array<number>(DISPLAY_GRID) : null;
+    const pxx = px[x];
+    for (let y = 0; y < n; y++) {
+      let p = pxx * py[y];
+      if (x < 2 && y < 2) p *= x === 0 ? (y === 0 ? tau00 : tau01) : y === 0 ? tau10 : tau11;
+      total += p;
+
+      const diff = x - y;
+      if (diff > 0) {
+        home += p;
+        if (diff >= 2) {
+          homeMinus1 += p;
+          if (diff >= 3) homeMinus2 += p;
+        }
+      } else if (diff === 0) {
+        draw += p;
+      } else {
+        away += p;
+        if (diff <= -2) {
+          awayMinus1 += p;
+          if (diff <= -3) awayMinus2 += p;
+        }
       }
+
+      const goals = x + y;
+      if (goals >= 2) {
+        over15 += p;
+        if (goals >= 3) {
+          over25 += p;
+          if (goals >= 4) over35 += p;
+        }
+      }
+      if (x > 0 && y > 0) bttsYes += p;
+      if (row !== null && y < DISPLAY_GRID) row[y] = p;
     }
+    if (row !== null) displayMatrix.push(row);
   }
 
-  // Calcul des probabilités de marchés
-  let prob1 = 0;
-  let probN = 0;
-  let prob2 = 0;
-  let probOver15 = 0;
-  let probOver25 = 0;
-  let probOver35 = 0;
-  let probBtts = 0;
-  let probAhHomeMinus15 = 0;
-  let probAhHomeMinus05 = 0;
-
-  for (let x = 0; x < GRID_SIZE; x++) {
-    for (let y = 0; y < GRID_SIZE; y++) {
-      const p = scoreMatrix[x][y];
-      if (x > y) prob1 += p;
-      else if (x === y) probN += p;
-      else prob2 += p;
-
-      if (x + y > 1.5) probOver15 += p;
-      if (x + y > 2.5) probOver25 += p;
-      if (x + y > 3.5) probOver35 += p;
-
-      if (x > 0 && y > 0) probBtts += p;
-
-      if (x - y > 1.5) probAhHomeMinus15 += p;
-      if (x - y > 0.5) probAhHomeMinus05 += p;
-    }
-  }
-
-  // Espérance mathématique : E(V) = (p * Odds) - 1
-  const ev1 = (prob1 * match.odds1) - 1.0;
-  const evN = (probN * match.oddsN) - 1.0;
-  const ev2 = (prob2 * match.odds2) - 1.0;
-
-  // Filtre de sécurité strict : (Probabilité >= 70%) ET (E(V) > +4.0%)
-  let bestEv = -1.0;
-  let recommendation = "AUCUN PARI (Risque élevé)";
-  let chosenProb = 0;
-  let chosenOdds = 1.0;
-  let isValueBet = false;
-
-  if (ev2 > bestEv && prob2 >= 0.70) {
-    bestEv = ev2;
-    recommendation = `${match.awayTeam} Gagnant (2)`;
-    chosenProb = prob2;
-    chosenOdds = match.odds2;
-  }
-  if (ev1 > bestEv && prob1 >= 0.70) {
-    bestEv = ev1;
-    recommendation = `${match.homeTeam} Gagnant (1)`;
-    chosenProb = prob1;
-    chosenOdds = match.odds1;
-  }
-
-  let kellyStakePercent = 0;
-  if (bestEv > 0.04 && chosenProb >= 0.70) {
-    isValueBet = true;
-    const b = chosenOdds;
-    const fStar = (chosenProb * (b - 1.0) - (1.0 - chosenProb)) / (b - 1.0);
-    kellyStakePercent = Math.max(0, fStar * fractionalKelly * 100);
-  }
-
-  return {
-    prob1,
-    probN,
-    prob2,
-    fairOdds1: 1.0 / Math.max(0.001, prob1),
-    fairOddsN: 1.0 / Math.max(0.001, probN),
-    fairOdds2: 1.0 / Math.max(0.001, prob2),
-    ev1,
-    evN,
-    ev2,
-    probOver15,
-    probUnder15: 1.0 - probOver15,
-    probOver25,
-    probUnder25: 1.0 - probOver25,
-    probOver35,
-    probUnder35: 1.0 - probOver35,
-    probBtts,
-    probBttsNo: 1.0 - probBtts,
-    probAhHomeMinus15,
-    probAhHomeMinus05,
-    bestEv,
-    recommendation,
-    chosenProb,
-    chosenOdds,
-    kellyStakePercent,
-    isValueBet,
-    lambda: lmbda,
-    mu,
-    scoreMatrix
+  const markets: MarketProbabilities = {
+    home, draw, away, over15, over25, over35, bttsYes,
+    homeMinus1, homeMinus2, awayMinus1, awayMinus2,
   };
+  return { lambda, mu, rho, gridSize: n, tailMass: Math.max(0, 1 - total), displayMatrix, markets };
 }

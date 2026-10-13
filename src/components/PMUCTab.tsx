@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { HorseRunner } from "../types";
-import { analyzePMUCHenery, HENERY_THETA } from "../utils/pmuc";
+import type { HorseRunner } from "../types";
+import { analyzePMUCHenery, HENERY_THETA, MAX_RUNNERS } from "../utils/pmuc";
 import { Trophy, Plus, Trash2, Award, Zap, HelpCircle } from "lucide-react";
 
 interface PMUCTabProps {
@@ -38,6 +38,10 @@ export const PMUCTab: React.FC<PMUCTabProps> = ({ bankrollTotal }) => {
 
   const handleAddHorse = () => {
     if (!newNom.trim()) return;
+    if (horses.length >= MAX_RUNNERS) {
+      alert(`Le modèle exact est limité à ${MAX_RUNNERS} partants.`);
+      return;
+    }
     const nextNum = horses.length > 0 ? Math.max(...horses.map((h) => h.num)) + 1 : 1;
     const newH: HorseRunner = {
       id: Date.now(),
@@ -254,26 +258,27 @@ export const PMUCTab: React.FC<PMUCTabProps> = ({ bankrollTotal }) => {
                   <th className="py-2 px-3">Combinaison (Numéros & Noms)</th>
                   <th className="py-2 px-3 text-right">Probabilité dans l'Ordre</th>
                   <th className="py-2 px-3 text-right">Cote Équitable</th>
-                  <th className="py-2 px-3 text-right">Allocation Kelly</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {analysis.topTierce.slice(0, 10).map((c, idx) => {
                   const probPct = c.probOrdre * 100;
-                  const kellyStakePct = probPct > 3.0 ? (probPct * 0.05).toFixed(2) : "0.50";
                   return (
-                    <tr key={idx} className="hover:bg-slate-800/40 transition">
+                    <tr key={c.horseNums.join("-")} className="hover:bg-slate-800/40 transition">
                       <td className="py-2 px-3 font-bold text-amber-400">#{idx + 1}</td>
                       <td className="py-2 px-3 font-sans font-medium text-slate-200">{c.combination}</td>
                       <td className="py-2 px-3 text-right font-bold text-emerald-400">{probPct.toFixed(2)}%</td>
                       <td className="py-2 px-3 text-right text-slate-300">{c.fairOdds.toFixed(1)}</td>
-                      <td className="py-2 px-3 text-right text-emerald-300 font-bold">{kellyStakePct}%</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            Une combinaison n'a de valeur que si le rapport PMU annoncé dépasse sa cote équitable. Sans ce rapport,
+            aucune mise de Kelly ne peut être calculée.
+          </p>
         </div>
 
         {/* Quinté Ordre Théorique & Synthèse */}

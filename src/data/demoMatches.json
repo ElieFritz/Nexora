@@ -1,0 +1,44 @@
+[
+  {
+    "fixtureId": 101, "homeTeam": "Molde FK", "awayTeam": "SK Trygg/Lade", "league": "NM Cup", "country": "Norway",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 3.37, "mu": 0.37, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 1.04, "oddsN": 15.5, "odds2": 39.2, "oddsOver25": 1.32, "oddsOver35": 1.85, "oddsBtts": 2.1,
+    "oddsHandicapMinus2": 1.65, "oddsSource": "Cotes de démonstration"
+  },
+  {
+    "fixtureId": 102, "homeTeam": "Manchester City", "awayTeam": "Arsenal", "league": "Premier League", "country": "England",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 1.74, "mu": 1.18, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 1.95, "oddsN": 3.75, "odds2": 3.9, "oddsOver25": 1.72, "oddsOver35": 2.8, "oddsBtts": 1.68,
+    "oddsHandicapMinus2": 5.5, "oddsSource": "Cotes de démonstration"
+  },
+  {
+    "fixtureId": 103, "homeTeam": "Bayern Munich", "awayTeam": "Borussia Dortmund", "league": "Bundesliga", "country": "Germany",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 2.32, "mu": 1.21, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 1.55, "oddsN": 4.8, "odds2": 5.25, "oddsOver25": 1.4, "oddsOver35": 2.05, "oddsBtts": 1.5,
+    "oddsHandicapMinus2": 3.2, "oddsSource": "Cotes de démonstration"
+  },
+  {
+    "fixtureId": 104, "homeTeam": "Rosenborg BK", "awayTeam": "IF Floeya", "league": "NM Cup", "country": "Norway",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 2.74, "mu": 0.6, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 1.15, "oddsN": 7.9, "odds2": 14.5, "oddsOver25": 1.45, "oddsOver35": 2.15, "oddsBtts": 2.05,
+    "oddsHandicapMinus2": 2.05, "oddsSource": "Cotes de démonstration"
+  },
+  {
+    "fixtureId": 105, "homeTeam": "Paris Saint-Germain", "awayTeam": "Olympique de Marseille", "league": "Ligue 1", "country": "France",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 2.07, "mu": 1.11, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 1.62, "oddsN": 4.4, "odds2": 4.9, "oddsOver25": 1.55, "oddsOver35": 2.4, "oddsBtts": 1.65,
+    "oddsHandicapMinus2": 3.9, "oddsSource": "Cotes de démonstration"
+  },
+  {
+    "fixtureId": 106, "homeTeam": "Inter Milan", "awayTeam": "Napoli", "league": "Serie A", "country": "Italy",
+    "status": "NS", "statusLong": "Non commencé", "elapsed": null, "liveGoals": null, "matchDate": "",
+    "lambda": 1.55, "mu": 1.12, "rho": -0.06, "modelSource": "Démonstration : λ et μ implicites des cotes",
+    "odds1": 2.05, "oddsN": 3.4, "odds2": 3.65, "oddsOver25": 1.88, "oddsOver35": 3.25, "oddsBtts": 1.75,
+    "oddsHandicapMinus2": 6.2, "oddsSource": "Cotes de démonstration"
+  }
+]

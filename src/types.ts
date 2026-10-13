@@ -1,53 +1,65 @@
-export interface TeamStats {
-  name: string;
-  alpha: number; // Force d'attaque
-  beta: number;  // Vulnérabilité défensive
-  division: number;
+/** Probabilités de marché dérivées de la loi jointe des scores. */
+export interface MarketProbabilities {
+  home: number;
+  draw: number;
+  away: number;
+  over15: number;
+  over25: number;
+  over35: number;
+  bttsYes: number;
+  /** Victoire domicile par au moins 2 buts d'écart. */
+  homeMinus1: number;
+  /** Victoire domicile par au moins 3 buts d'écart (handicap européen −2). */
+  homeMinus2: number;
+  awayMinus1: number;
+  awayMinus2: number;
 }
 
-export interface MatchInput {
-  id?: string;
-  homeTeam: string;
-  awayTeam: string;
-  deltaDiv: number; // Division domicile - Division extérieur (négatif si domicile est division inférieure)
-  odds1: number;
-  oddsN: number;
-  odds2: number;
-  alphaHome: number;
-  betaHome: number;
-  alphaAway: number;
-  betaAway: number;
-}
-
-export interface MarketAnalysis {
-  prob1: number;
-  probN: number;
-  prob2: number;
-  fairOdds1: number;
-  fairOddsN: number;
-  fairOdds2: number;
-  ev1: number;
-  evN: number;
-  ev2: number;
-  probOver15: number;
-  probUnder15: number;
-  probOver25: number;
-  probUnder25: number;
-  probOver35: number;
-  probUnder35: number;
-  probBtts: number;
-  probBttsNo: number;
-  probAhHomeMinus15: number;
-  probAhHomeMinus05: number;
-  bestEv: number;
-  recommendation: string;
-  chosenProb: number;
-  chosenOdds: number;
-  kellyStakePercent: number;
-  isValueBet: boolean;
+/** Loi des scores Dixon-Coles calculée sur une grille adaptative exacte. */
+export interface ScoreModel {
   lambda: number;
   mu: number;
-  scoreMatrix: number[][]; // 8x8
+  rho: number;
+  /** Taille n de la grille n×n réellement utilisée. */
+  gridSize: number;
+  /** Masse de probabilité restée hors grille (inférieure à 1e-11). */
+  tailMass: number;
+  /** Coin 8×8 de la matrice, pour l'inspecteur. */
+  displayMatrix: number[][];
+  markets: MarketProbabilities;
+}
+
+/**
+ * Rencontre prête pour l'analyse. Une cote à `null` signifie « indisponible chez le
+ * bookmaker » : elle n'est jamais remplacée par une valeur inventée.
+ */
+export interface FootballMatch {
+  fixtureId: number;
+  homeTeam: string;
+  awayTeam: string;
+  league?: string;
+  country?: string;
+  status?: string;
+  statusLong?: string;
+  elapsed?: number | null;
+  liveGoals?: { home: number; away: number } | null;
+  matchDate?: string;
+  /** Buts attendus de l'équipe à domicile ; `null` si le modèle n'est pas disponible. */
+  lambda: number | null;
+  /** Buts attendus de l'équipe à l'extérieur ; `null` si le modèle n'est pas disponible. */
+  mu: number | null;
+  /** Paramètre de dépendance Dixon-Coles des scores faibles. */
+  rho: number;
+  /** Origine de λ et μ, affichée telle quelle. */
+  modelSource: string;
+  odds1: number | null;
+  oddsN: number | null;
+  odds2: number | null;
+  oddsOver25: number | null;
+  oddsOver35: number | null;
+  oddsBtts: number | null;
+  oddsHandicapMinus2: number | null;
+  oddsSource: string | null;
 }
 
 export interface HorseRunner {
@@ -60,25 +72,25 @@ export interface HorseRunner {
   jockey?: string;
 }
 
+export interface PMUCCombination {
+  combination: string;
+  horseNums: number[];
+  probOrdre: number;
+  fairOdds: number;
+}
+
 export interface PMUCRankResults {
   horses: HorseRunner[];
   strengths: number[];
-  marginalProbs: number[][]; // [horse_index][rank 0..4]
-  topTierce: Array<{
-    combination: string;
-    horseNums: number[];
-    probOrdre: number;
-    fairOdds: number;
-  }>;
-  topQuinte: Array<{
-    combination: string;
-    horseNums: number[];
-    probOrdre: number;
-    fairOdds: number;
-  }>;
+  /** Probabilités exactes [cheval][rang 0..4] sous le modèle de Henery. */
+  marginalProbs: number[][];
+  topTierce: PMUCCombination[];
+  topQuinte: PMUCCombination[];
 }
 
 export interface MonteCarloSummary {
+  numSimulations: number;
+  seed: number;
   medianFinal: number;
   meanFinal: number;
   p5VaR95: number;
@@ -86,7 +98,8 @@ export interface MonteCarloSummary {
   probProfit: number;
   probDrawdown20: number;
   probRuin: number;
-  sharpeRatio: number;
+  /** Moyenne divisée par l'écart-type du rendement final sur l'horizon. */
+  returnToRisk: number;
   trajectoriesSample: number[][];
   percentileMedianPath: number[];
   percentileP5Path: number[];

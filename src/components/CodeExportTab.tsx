@@ -7,11 +7,10 @@ export const CodeExportTab: React.FC = () => {
   const [copiedCpp, setCopiedCpp] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<"python" | "cpp" | "req">("python");
 
-  const pythonRequirementsText = `streamlit>=1.35.0
+  const pythonRequirementsText = `streamlit>=1.50.0
 requests>=2.31.0
 pandas>=2.0.0
 numpy>=1.24.0
-scipy>=1.10.0
 plotly>=5.18.0`;
 
   const runCommandText = `# 1. Cloner ou télécharger les fichiers app.py et requirements.txt
@@ -142,14 +141,15 @@ streamlit run app.py`;
               </a>
             </div>
             <pre className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono text-slate-300 overflow-x-auto max-h-[420px] overflow-y-auto leading-relaxed">
-{`# Extrait structurel de app.py généré à la racine du projet :
-# 1. FootballPoissonEngine : Poisson bivarié + Dixon-Coles 8x8
-# 2. PMUCHeneryEngine : Plackett-Luce + Henery ordinale theta_r = [1.0, 0.81, 0.65, 0.52, 0.42]
-# 3. run_monte_carlo_portfolio : 10 000 tirages stochastiques Kelly fractionnel (c=0.25)
-# 4. Streamlit UI : Onglets Football, PMUC, Trésorerie FCFA, et Module OCR BetPawa.
+{`# Structure de app.py (moteur importable sans Streamlit, NumPy seul) :
+# 1. score_model : loi des scores Dixon-Coles exacte sur grille adaptative
+# 2. evaluate_match / build_tickets : options, Kelly fractionnel, combinés plafonnés
+# 3. fit_dixon_coles : ajustement par maximum de vraisemblance pondéré dans le temps
+# 4. ApiFootballClient : API-Football en cache, requêtes parallèles, aucune cote inventée
+# 5. main() : interface Streamlit (tickets, tableau, gestion du risque)
 
-# Le fichier complet prêt à l'emploi est disponible en téléchargement en 1 clic
-# ou directement dans le dépôt /app.py !`}
+# Même spécification que le front React, parité vérifiée par les tests :
+#   python -m unittest discover -s tests`}
             </pre>
           </div>
         )}
