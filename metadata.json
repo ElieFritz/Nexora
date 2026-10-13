@@ -1,0 +1,6 @@
+{
+  "name": "QuantBet Stochastique & PMUC",
+  "description": "Moteur d'ingénierie quantitative et modélisation stochastique (Poisson, Dixon-Coles, Plackett-Luce & Henery) pour paris sportifs et hippiques, arbitrage financier, critère de Kelly et simulations Monte-Carlo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
