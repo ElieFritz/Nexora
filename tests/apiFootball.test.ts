@@ -165,9 +165,46 @@ test("lecture des cotes : marchés absents laissés à null", () => {
   const odds = parseBookmakerOdds(ODDS_ITEM);
   assert.deepEqual(odds, {
     odds1: 1.8, oddsN: 3.6, odds2: 4.5, oddsOver25: 1.9, oddsOver35: null, oddsBtts: 1.75,
-    oddsHandicapMinus2: null, oddsSource: "Bet365",
+    oddsHandicapMinus2: null, oddsSource: "Bet365", extraOdds: { under25: 1.9 },
   });
   assert.equal(parseBookmakerOdds({}).oddsSource, null);
+  assert.equal(parseBookmakerOdds({}).extraOdds, null);
+});
+
+test("lecture des cotes : double chance, buts, mi-temps et les deux marquent", () => {
+  const odds = parseBookmakerOdds({
+    bookmakers: [{
+      name: "Bet365",
+      bets: [
+        { id: 12, name: "Double Chance", values: [{ value: "Home/Draw", odd: "1.20" }, { value: "Home/Away", odd: "1.30" }, { value: "Draw/Away", odd: "2.10" }] },
+        { id: 13, name: "First Half Winner", values: [{ value: "Home", odd: "2.60" }, { value: "Draw", odd: "2.10" }, { value: "Away", odd: "5.00" }] },
+        { id: 6, name: "Goals Over/Under First Half", values: [{ value: "Over 0.5", odd: "1.35" }, { value: "Over 1.5", odd: "2.75" }, { value: "Under 1.5", odd: "1.40" }] },
+        { id: 5, name: "Goals Over/Under", values: [{ value: "Over 1.5", odd: "1.25" }, { value: "Under 4.5", odd: "1.10" }] },
+        { id: 8, name: "Both Teams Score", values: [{ value: "Yes", odd: "1.80" }, { value: "No", odd: "1.95" }] },
+      ],
+    }],
+  });
+  assert.deepEqual(odds.extraOdds, {
+    "1N": 1.2, "12": 1.3, N2: 2.1, ht1: 2.6, htN: 2.1, ht2: 5, htOver05: 1.35, htOver15: 2.75, htUnder15: 1.4,
+    over15: 1.25, under45: 1.1, bttsNo: 1.95,
+  });
+  assert.equal(odds.oddsBtts, 1.8);
+});
+
+test("compétition choisie : prochains matchs de la ligue et cotes de la ligue", async () => {
+  const api = fakeApi((url) => {
+    if (url.includes("rapidapi") && url.endsWith("/status")) return forbidden;
+    if (url.endsWith("/status")) return ok({ response: { account: { firstname: "Ada" }, requests: { current: 3, limit_day: 100 } } });
+    if (url.includes("/fixtures?league=2&next=20")) return ok({ response: [fixture(1, 1, 2, "NS", 2), fixture(2, 3, 4, "NS", 2)] });
+    if (url.includes("/odds?league=2&season=2026")) return ok({ paging: { current: 1, total: 1 }, response: [ODDS_ITEM] });
+    if (url.includes("/fixtures?league=2&season=2026")) return ok(historyBody());
+    return { status: 404, body: {}, headers: {} };
+  });
+  const result = await new ApiFootballService(api.http, () => NOW).loadMatches("cle", "next", TODAY, "ucl");
+  assert.equal(result.matches.length, 2);
+  assert.match(result.message, /^Ligue des champions : /);
+  assert.equal(result.matches.find((m) => m.fixtureId === 1)?.odds1, 1.8);
+  assert.ok(!api.calls.some((u) => u.includes("/odds?date=")), "pas de cotes par date pour une compétition");
 });
 
 test("cache : expiration et regroupement des chargements simultanés", async () => {

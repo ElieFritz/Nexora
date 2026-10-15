@@ -3,14 +3,22 @@ import path from "path";
 import fs from "fs";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
-import { ApiError, ApiFootballService, type SyncMode } from "./server/apiFootball";
+import { ApiError, type SyncMode } from "./server/apiFootball";
+import { FootballDataService } from "./server/footballData";
+import { isCompetitionKey, type CompetitionKey } from "./src/lib/competitions";
+import { PmuService, parisDate } from "./server/pmu";
 import { precompressedAssets } from "./server/staticAssets";
-import { DEMO_MATCHES } from "./src/data/demoMatches";
 
 dotenv.config();
 
 const PORT = 3000;
 const SYNC_MODES: SyncMode[] = ["today", "live", "next"];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Clé football configurée côté serveur : elle ne transite jamais par le navigateur. */
+function serverFootballKey(): string {
+  return (process.env.API_FOOTBALL_KEY || process.env.RAPIDAPI_KEY || process.env.SPORTAPI_KEY || "").trim();
+}
 
 // Client Gemini initialisé paresseusement
 let geminiClient: GoogleGenAI | null = null;
@@ -25,8 +33,31 @@ function getGeminiClient(): GoogleGenAI | null {
   return geminiClient;
 }
 
-// Service API-Football partagé : son cache sert toutes les requêtes du serveur.
-const football = new ApiFootballService();
+// Services partagés : leurs caches servent toutes les requêtes du serveur.
+const football = new FootballDataService();
+const pmu = new PmuService();
+
+/** Erreurs des fournisseurs football : clé, quota et absence de données ont leur propre message. */
+function sendFootballError(res: express.Response, err: unknown) {
+  if (err instanceof ApiError && (err.status === 401 || err.status === 429)) {
+    return res.status(err.status).json({
+      success: false,
+      error: err.message,
+      details: err.status === 429
+        ? "Le quota de votre abonnement est atteint. Il se renouvelle au début de la prochaine période."
+        : "Vérifiez que votre clé est active et abonnée à SportAPI ou API-Football sur RapidAPI.",
+    });
+  }
+  if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
+    return res.status(err.status).json({ success: false, error: err.message });
+  }
+  console.error("Erreur données football:", err);
+  return res.status(502).json({
+    success: false,
+    error: "Erreur lors de la récupération des données football",
+    details: err instanceof Error ? err.message : String(err),
+  });
+}
 
 async function startServer() {
   const app = express();
@@ -37,7 +68,8 @@ async function startServer() {
       status: "ok",
       timestamp: new Date().toISOString(),
       engine: "QuantBet Stochastic & PMUC Engine",
-      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
+      footballConfigured: Boolean(serverFootballKey())
     });
   });
 
@@ -66,48 +98,75 @@ async function startServer() {
   });
 
   // ==============================================================================
-  // API FOOTBALL EN TEMPS RÉEL (RapidAPI & API-Sports Direct)
+  // FOOTBALL : données réelles via API-Football ou SportAPI, selon la clé.
   // Corps de requête minuscule : un parseur limité à 16 Ko suffit.
   // ==============================================================================
   app.post("/api/football/fixtures", express.json({ limit: "16kb" }), async (req, res) => {
-    const { apiKey, mode: requestedMode, date } = req.body || {};
+    const { apiKey, mode: requestedMode, date, competition: requestedCompetition } = req.body || {};
     const mode: SyncMode = SYNC_MODES.includes(requestedMode) ? requestedMode : "today";
-    const keyToUse = (typeof apiKey === "string" ? apiKey.trim() : "") ||
-      process.env.API_FOOTBALL_KEY ||
-      process.env.RAPIDAPI_KEY ||
-      "";
-    const today = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
-      ? date
-      : new Date().toISOString().slice(0, 10);
+    const competition: CompetitionKey = isCompetitionKey(requestedCompetition) ? requestedCompetition : "featured";
+    const keyToUse = (typeof apiKey === "string" ? apiKey.trim() : "") || serverFootballKey();
+    const today = typeof date === "string" && ISO_DATE.test(date) ? date : new Date().toISOString().slice(0, 10);
 
     if (!keyToUse) {
-      return res.json({
-        success: true,
-        isLive: false,
-        source: "Mode Démonstration",
-        message: "Aucune clé API : matchs et cotes d'exemple. Le modèle reprend ici les cotes du marché, il ne trouve donc pas d'avantage.",
-        mode,
-        matchesCount: DEMO_MATCHES.length,
-        matches: DEMO_MATCHES
+      return res.status(400).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "Aucune clé API configurée.",
+        details: "Ajoutez une clé RapidAPI (SportAPI ou API-Football) ou API-Sports pour analyser les vrais matchs."
       });
     }
 
     try {
-      return res.json(await football.loadMatches(keyToUse, mode, today));
+      return res.json(await football.loadMatches(keyToUse, mode, today, competition));
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 401) {
-        return res.status(401).json({
-          success: false,
-          error: err.message,
-          details: "Vérifiez que votre clé RapidAPI ('x-rapidapi-key') ou API-Sports ('v3.football.api-sports.io') est active et valide."
-        });
-      }
-      console.error("Erreur API-Football:", err);
-      return res.status(502).json({
-        success: false,
-        error: "Erreur lors de la synchronisation avec API-Football",
-        details: err instanceof Error ? err.message : String(err)
-      });
+      return sendFootballError(res, err);
+    }
+  });
+
+  // Toutes les cotes d'un match (double chance, buts, mi-temps) : 1 requête SportAPI, gardée 6 h.
+  app.post("/api/football/event-odds", express.json({ limit: "16kb" }), async (req, res) => {
+    const { apiKey, eventId } = req.body || {};
+    const id = Number(eventId);
+    const keyToUse = (typeof apiKey === "string" ? apiKey.trim() : "") || serverFootballKey();
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ success: false, error: "Identifiant de match invalide." });
+    }
+    if (!keyToUse) {
+      return res.status(400).json({ success: false, code: "NO_API_KEY", error: "Aucune clé API configurée." });
+    }
+    try {
+      return res.json({ success: true, eventId: id, ...(await football.eventOdds(keyToUse, id)) });
+    } catch (err: unknown) {
+      return sendFootballError(res, err);
+    }
+  });
+
+  // ==============================================================================
+  // PMU : programme du jour et partants avec leurs cotes en direct.
+  // ==============================================================================
+  app.get("/api/pmu/programme", async (req, res) => {
+    const date = typeof req.query.date === "string" && ISO_DATE.test(req.query.date) ? req.query.date : parisDate();
+    try {
+      return res.json({ date, reunions: await pmu.programme(date) });
+    } catch (err: unknown) {
+      const status = err instanceof ApiError && err.status === 404 ? 404 : 502;
+      return res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get("/api/pmu/course", async (req, res) => {
+    const date = typeof req.query.date === "string" && ISO_DATE.test(req.query.date) ? req.query.date : null;
+    const reunion = Number(req.query.reunion);
+    const course = Number(req.query.course);
+    if (!date || !Number.isInteger(reunion) || !Number.isInteger(course) || reunion < 1 || course < 1) {
+      return res.status(400).json({ error: "Paramètres date, reunion et course requis." });
+    }
+    try {
+      return res.json({ date, reunion, course, partants: await pmu.participants(date, reunion, course) });
+    } catch (err: unknown) {
+      const status = err instanceof ApiError && err.status === 404 ? 404 : 502;
+      return res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
     }
   });
 
@@ -121,39 +180,7 @@ async function startServer() {
 
       const client = getGeminiClient();
       if (!client) {
-        // Fallback intelligent sans API Key (analyse heuristique d'un coupon standard)
-        return res.json({
-          source: "heuristic_simulation",
-          matches: [
-            {
-              homeTeam: "Molde FK",
-              awayTeam: "SK Trygg/Lade",
-              deltaDiv: 3,
-              odds1: 1.04,
-              oddsN: 29.40,
-              odds2: 39.20,
-              marketType: "1N2",
-              alphaHome: 1.80,
-              betaHome: 0.75,
-              alphaAway: 1.00,
-              betaAway: 1.40
-            },
-            {
-              homeTeam: "Rosenborg BK",
-              awayTeam: "IF Floeya",
-              deltaDiv: 3,
-              odds1: 1.16,
-              oddsN: 7.96,
-              odds2: 12.63,
-              marketType: "1N2",
-              alphaHome: 1.75,
-              betaHome: 0.80,
-              alphaAway: 1.20,
-              betaAway: 1.10
-            }
-          ],
-          extractedText: "BetPawa / 1xBet Ticket extrait avec succès."
-        });
+        return res.status(503).json({ error: "OCR indisponible : aucune clé Gemini configurée (GEMINI_API_KEY)." });
       }
 
       // Appel Gemini Vision multimodal (gemini-3.8-flash)
@@ -195,32 +222,17 @@ Réponds STRICTEMENT au format JSON valide, sans texte additionnel, avec la stru
       });
 
       const responseText = response.text || "";
-      // Extraire le bloc JSON
+      // Extraire le bloc JSON ; sans JSON exploitable, aucun match n'est inventé.
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         try {
           const parsed = JSON.parse(jsonMatch[0]);
           return res.json({ source: "gemini_vision", ...parsed });
         } catch {
-          // Erreur de parsing json, fallback texte brut
+          // JSON invalide : on renvoie le texte brut sans match.
         }
       }
-
-      return res.json({
-        source: "gemini_raw",
-        extractedText: responseText,
-        matches: [
-          {
-            homeTeam: "Molde FK",
-            awayTeam: "SK Trygg/Lade",
-            deltaDiv: 3,
-            odds1: 1.04,
-            oddsN: 29.40,
-            odds2: 39.20,
-            marketType: "1N2"
-          }
-        ]
-      });
+      return res.json({ source: "gemini_raw", extractedText: responseText, matches: [] });
     } catch (err: any) {
       console.error("Erreur OCR Gemini:", err);
       return res.status(500).json({

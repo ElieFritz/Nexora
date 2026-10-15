@@ -188,22 +188,94 @@ class FitTests(unittest.TestCase):
         self.assertIsNotNone(app.predict_rates(fit, "A", "B", 1))
 
 
+class StandingsModelTests(unittest.TestCase):
+    def test_vecteurs_de_reference(self):
+        fixture = load("parity_standings.json")
+        ratings = app.ratings_from_standings(fixture["rows"])
+        expected = fixture["ratings"]
+        self.assertAlmostEqual(ratings["goals_per_team_match"], expected["goalsPerTeamMatch"], delta=1e-15)
+        for team, values in expected["teams"].items():
+            self.assertAlmostEqual(ratings["teams"][team]["attack"], values["attack"], delta=1e-14)
+            self.assertAlmostEqual(ratings["teams"][team]["defence"], values["defence"], delta=1e-14)
+        for case in fixture["predictions"]:
+            rates = app.predict_from_standings(ratings, case["home"], case["away"])
+            if case["rates"] is None:
+                self.assertIsNone(rates)
+            else:
+                self.assertAlmostEqual(rates["lambda"], case["rates"]["lambda"], delta=1e-14)
+                self.assertAlmostEqual(rates["mu"], case["rates"]["mu"], delta=1e-14)
+
+    def test_equipes_moyennes(self):
+        rows = [{"teamId": t, "matches": 8, "goalsFor": 12, "goalsAgainst": 12} for t in ("X", "Y")]
+        ratings = app.ratings_from_standings(rows)
+        rates = app.predict_from_standings(ratings, "X", "Y")
+        self.assertAlmostEqual(rates["lambda"] / rates["mu"], app.DEFAULT_HOME_ADVANTAGE, delta=1e-12)
+        self.assertAlmostEqual(rates["lambda"] + rates["mu"], 2 * ratings["goals_per_team_match"], delta=1e-12)
+        self.assertIsNone(app.predict_from_standings(ratings, "X", "Z"))
+        self.assertIsNone(app.ratings_from_standings([]))
+
+
+class MarketModelTests(unittest.TestCase):
+    @staticmethod
+    def analysis_for(odds, fixture_id=1):
+        match = {"fixture_id": fixture_id, "home_team": "Dom", "away_team": "Ext", "status": "NS", "extra_odds": odds}
+        return app.analyze_markets(match, None)
+
+    def test_vecteurs_de_reference(self):
+        fixture = load("parity_market.json")
+        self.assertEqual(fixture["rho"], app.MARKET_RHO)
+        for case in fixture["analyses"]:
+            analysis = self.analysis_for(case["odds"], case["fixtureId"])
+            self.assertAlmostEqual(analysis["fit"]["lambda"], case["fit"]["lambda"], delta=1e-12, msg=case["id"])
+            self.assertAlmostEqual(analysis["fit"]["mu"], case["fit"]["mu"], delta=1e-12, msg=case["id"])
+            for selection in analysis["selections"]:
+                self.assertAlmostEqual(selection["prob"], case["probs"][selection["key"]], delta=1e-12)
+
+    def test_shin(self):
+        odds = [1.25, 6.5, 11.0]
+        shin = app.shin_probabilities(odds)
+        self.assertAlmostEqual(sum(shin), 1.0, delta=1e-12)
+        proportional = [(1 / o) / sum(1 / x for x in odds) for o in odds]
+        self.assertGreater(shin[0], proportional[0])
+        self.assertLess(shin[2], proportional[2])
+        self.assertEqual(app.shin_probabilities([2.0, 2.0]), [0.5, 0.5])
+        self.assertIsNone(app.shin_probabilities([1.5, None]))
+
+    def test_ajustement_exact_sur_le_1n2(self):
+        targets = app.market_targets({"1": 2.4, "N": 4.0, "2": 2.5})
+        fit = app.fit_market_rates(targets)
+        self.assertLess(fit["error"], 1e-9)
+        markets = app.score_model(fit["lambda"], fit["mu"], fit["rho"])["markets"]
+        self.assertAlmostEqual(markets["home"], targets["home"], delta=1e-9)
+        self.assertAlmostEqual(markets["draw"], targets["draw"], delta=1e-9)
+
+    def test_probabilites_coherentes(self):
+        analysis = self.analysis_for({"1": 1.8, "N": 3.6, "2": 4.5})
+        p = {s["key"]: s["prob"] for s in analysis["selections"]}
+        self.assertAlmostEqual(p["1"] + p["N"] + p["2"], 1.0, delta=1e-10)
+        self.assertAlmostEqual(p["1N"], p["1"] + p["N"], delta=1e-15)
+        self.assertAlmostEqual(p["ht1"] + p["htN"] + p["ht2"], 1.0, delta=1e-10)
+        self.assertLess(p["under35"], p["under45"])
+        self.assertEqual(analysis["half_time"]["lambda"], app.FIRST_HALF_SHARE * analysis["full_time"]["lambda"])
+
+    def test_combine_le_plus_probable(self):
+        def sel(key, family, prob, odds=None):
+            return {"key": key, "family": family, "prob": prob, "fair_odds": 1 / prob, "odds": odds,
+                    "ev": prob * odds - 1 if odds else None}
+
+        candidates = [
+            {"fixture_id": 10, "selections": [sel("1", "resultat", 0.72, 1.33), sel("1N", "resultat", 0.88)]},
+            {"fixture_id": 20, "selections": [sel("over15", "buts", 0.76), sel("htN", "mi_temps", 0.42)]},
+            {"fixture_id": 30, "selections": [sel("N2", "resultat", 0.74), sel("under45", "buts", 0.9)]},
+        ]
+        combo = app.most_probable_combo(candidates, 3, 1.3, app.SELECTION_FAMILIES)
+        self.assertEqual([(l["fixture_id"], l["key"]) for l in combo["legs"]], [(20, "over15"), (30, "N2"), (10, "1")])
+        self.assertAlmostEqual(combo["joint_prob"], 0.76 * 0.74 * 0.72, delta=1e-15)
+        self.assertIsNone(combo["odds"])
+        self.assertIsNone(app.most_probable_combo(candidates, 3, 2.5, ["resultat"]))
+
+
 class AppTests(unittest.TestCase):
-    def test_demo_identique_au_front(self):
-        demo_ts = json.loads((ROOT / "src" / "data" / "demoMatches.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(demo_ts), len(app.DEMO_MATCHES))
-        for ts, py in zip(demo_ts, app.DEMO_MATCHES):
-            converted = to_py_match(ts)
-            for key, value in converted.items():
-                self.assertEqual(py[key], value, key)
-
-    def test_demo_sans_fausse_valeur(self):
-        for match in app.DEMO_MATCHES:
-            result = app.evaluate_match(match, 10000, 0.25)
-            self.assertNotEqual(result["status"], "retenu")
-            total = result["model"]["lambda"] + result["model"]["mu"]
-            self.assertTrue(2.0 < total < 4.0, total)
-
     def test_moteur_importable_sans_streamlit(self):
         code = "import sys; sys.path.insert(0, r'%s'); import app; print('streamlit' in sys.modules)" % ROOT
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -219,8 +291,13 @@ class AppTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", rendered)
 
     def test_performance_moteur(self):
+        rates = [(3.37, 0.37), (1.74, 1.18), (2.32, 1.21), (2.74, 0.6), (2.07, 1.11), (1.55, 1.12)]
+        matches = [{"fixture_id": i, "home_team": f"Dom{i}", "away_team": f"Ext{i}", "status": "NS",
+                    "lambda_home": lam, "mu_away": mu, "rho": -0.06, "odds_1": 1.9, "odds_N": 3.5, "odds_2": 4.2,
+                    "odds_over25": 1.8, "odds_over35": 2.9, "odds_btts": 1.75, "odds_handicap_minus2": 4.5}
+                   for i, (lam, mu) in enumerate(rates * 2)]
         start = time.perf_counter()
-        for match in app.DEMO_MATCHES * 2:
+        for match in matches:
             app.evaluate_match(match, 10000, 0.25)
         elapsed = time.perf_counter() - start
         # Avant optimisation : environ 120 ms pour 12 matchs.

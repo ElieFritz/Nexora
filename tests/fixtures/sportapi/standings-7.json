@@ -1,0 +1,333 @@
+{
+ "standings": [
+  {
+   "name": "UEFA Champions League 26/27",
+   "rows": [
+    {
+     "team": {
+      "id": 1644,
+      "name": "Paris Saint-Germain"
+     },
+     "matches": 1,
+     "scoresFor": 6,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2672,
+      "name": "FC Bayern München"
+     },
+     "matches": 1,
+     "scoresFor": 5,
+     "scoresAgainst": 0
+    },
+    {
+     "team": {
+      "id": 2817,
+      "name": "FC Barcelona"
+     },
+     "matches": 1,
+     "scoresFor": 5,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 35,
+      "name": "Manchester United"
+     },
+     "matches": 1,
+     "scoresFor": 4,
+     "scoresAgainst": 0
+    },
+    {
+     "team": {
+      "id": 2704,
+      "name": "Como"
+     },
+     "matches": 1,
+     "scoresFor": 4,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 3001,
+      "name": "Sporting CP"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2677,
+      "name": "VfB Stuttgart"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 17,
+      "name": "Manchester City"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 0
+    },
+    {
+     "team": {
+      "id": 40,
+      "name": "Aston Villa"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 1648,
+      "name": "RC Lens"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 2816,
+      "name": "Real Betis"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 2673,
+      "name": "Borussia Dortmund"
+     },
+     "matches": 1,
+     "scoresFor": 3,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 44,
+      "name": "Liverpool FC"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2829,
+      "name": "Real Madrid"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 42,
+      "name": "Arsenal"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 0
+    },
+    {
+     "team": {
+      "id": 3250,
+      "name": "AEK Athens"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 0
+    },
+    {
+     "team": {
+      "id": 2702,
+      "name": "AS Roma"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2952,
+      "name": "PSV Eindhoven"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 3313,
+      "name": "Shakhtar Donetsk"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 3052,
+      "name": "Fenerbahçe"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2216,
+      "name": "SK Slavia Praha"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 2819,
+      "name": "Villarreal"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 2888,
+      "name": "Club Brugge KV"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 1643,
+      "name": "Lille"
+     },
+     "matches": 1,
+     "scoresFor": 2,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 2836,
+      "name": "Atlético Madrid"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 2697,
+      "name": "Inter"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 2058,
+      "name": "LASK"
+     },
+     "matches": 1,
+     "scoresFor": 0,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 2714,
+      "name": "SSC Napoli"
+     },
+     "matches": 1,
+     "scoresFor": 0,
+     "scoresAgainst": 1
+    },
+    {
+     "team": {
+      "id": 3061,
+      "name": "Galatasaray"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 1164,
+      "name": "Viking FK"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 3
+    },
+    {
+     "team": {
+      "id": 3002,
+      "name": "FC Porto"
+     },
+     "matches": 1,
+     "scoresFor": 0,
+     "scoresAgainst": 2
+    },
+    {
+     "team": {
+      "id": 36360,
+      "name": "RB Leipzig"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 4
+    },
+    {
+     "team": {
+      "id": 2959,
+      "name": "Feyenoord"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 5
+    },
+    {
+     "team": {
+      "id": 267828,
+      "name": "Sabah FK"
+     },
+     "matches": 1,
+     "scoresFor": 0,
+     "scoresAgainst": 4
+    },
+    {
+     "team": {
+      "id": 2404,
+      "name": "ŠK Slovan Bratislava"
+     },
+     "matches": 1,
+     "scoresFor": 1,
+     "scoresAgainst": 6
+    },
+    {
+     "team": {
+      "id": 656,
+      "name": "Bodø/Glimt"
+     },
+     "matches": 1,
+     "scoresFor": 0,
+     "scoresAgainst": 5
+    }
+   ]
+  }
+ ]
+}

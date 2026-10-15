@@ -59,6 +59,7 @@ export function impliedProbability(decimalOdds: number): number {
   return decimalOdds > 0 ? 1 / decimalOdds : 0;
 }
 
+
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 

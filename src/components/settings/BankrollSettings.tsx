@@ -57,7 +57,7 @@ export const BankrollSettings = memo(function BankrollSettings({
         subtitle="Les mises conseillées sont calculées à partir de ces deux réglages."
       />
 
-      <div className="mt-4 grid gap-5 @xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-5 @xl:grid-cols-2">
         <div>
           <label htmlFor={inputId} className="text-sm font-medium text-ink">
             Capital disponible

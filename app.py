@@ -7,19 +7,28 @@ sans Streamlit (`python -m unittest discover -s tests`).
 
 Le moteur reproduit à l'identique la spécification de `src/utils/*.ts` du front React :
 loi des scores Dixon-Coles exacte, règles de sélection et de mise, ajustement par maximum
-de vraisemblance. La parité entre les deux langages est vérifiée par les tests.
+de vraisemblance, modèle de Poisson sur le classement. La parité entre les deux langages
+est vérifiée par les tests.
+
+Aucune donnée inventée : les matchs et les cotes viennent d'API-Football ou de SportAPI
+(RapidAPI). La clé se saisit dans la barre latérale ou se lit dans `RAPIDAPI_KEY`, depuis
+l'environnement ou un fichier `.env` voisin.
 """
 
 from __future__ import annotations
 
 import hashlib
 import html
+import json
 import math
+import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -454,6 +463,324 @@ def predict_rates(fit: dict, home_team: str, away_team: str,
 
 
 # ==============================================================================
+# MODÈLE DE POISSON SUR LE CLASSEMENT (identique à src/utils/standingsModel.ts)
+# ==============================================================================
+DEFAULT_HOME_ADVANTAGE = 1.25
+STANDINGS_PRIOR_MATCHES = 3
+MIN_STANDINGS_MATCHES = 6
+
+
+def ratings_from_standings(rows: list[dict], home_advantage: float = DEFAULT_HOME_ADVANTAGE,
+                           prior_matches: float = STANDINGS_PRIOR_MATCHES) -> dict | None:
+    """
+    Forces relatives à la moyenne de la ligue, tirées d'un classement qui tient en une
+    seule requête : attaque = (BM + k·g) / ((J + k)·g), défense = (BE + k·g) / ((J + k)·g),
+    avec g les buts par équipe et par match et k des matchs fictifs « moyens ».
+    """
+    valid = [r for r in rows if r["matches"] > 0 and r["goalsFor"] >= 0 and r["goalsAgainst"] >= 0]
+    total_matches = sum(r["matches"] for r in valid)
+    total_goals = sum(r["goalsFor"] for r in valid)
+    if total_matches == 0 or total_goals == 0:
+        return None
+    g = total_goals / total_matches
+    teams = {}
+    for r in valid:
+        teams[r["teamId"]] = {
+            "attack": (r["goalsFor"] + prior_matches * g) / ((r["matches"] + prior_matches) * g),
+            "defence": (r["goalsAgainst"] + prior_matches * g) / ((r["matches"] + prior_matches) * g),
+            "matches": r["matches"],
+        }
+    return {"goals_per_team_match": g, "home_advantage": home_advantage, "teams": teams}
+
+
+def predict_from_standings(ratings: dict | None, home_id: str, away_id: str,
+                           min_matches: int = MIN_STANDINGS_MATCHES) -> dict | None:
+    """λ = g·A_dom·D_ext·2H/(1+H), μ = g·A_ext·D_dom·2/(1+H) ; None si une équipe a trop peu joué."""
+    if not ratings:
+        return None
+    home = ratings["teams"].get(home_id)
+    away = ratings["teams"].get(away_id)
+    if home is None or away is None or home["matches"] < min_matches or away["matches"] < min_matches:
+        return None
+    g, h = ratings["goals_per_team_match"], ratings["home_advantage"]
+    return {
+        "lambda": g * home["attack"] * away["defence"] * ((2 * h) / (1 + h)),
+        "mu": g * away["attack"] * home["defence"] * (2 / (1 + h)),
+        "rho": 0.0,
+    }
+
+
+# ==============================================================================
+# MODÈLE DU MARCHÉ, PARIS ET COMBINÉ (identiques à src/utils/marketModel.ts,
+# selections.ts et combo.ts)
+# ==============================================================================
+MARKET_RHO = -0.13  # Dixon et Coles (1997), confirmé sur des cotes bet365 réelles
+FIT_MAX_ERROR = 0.01
+FIRST_HALF_SHARE = 0.44
+_FIT_STEP = 1e-5
+_FIT_MAX_ITERATIONS = 100
+_LOG_MIN_RATE = math.log(MIN_RATE)
+_LOG_MAX_RATE = math.log(MAX_RATE)
+
+SELECTIONS = [
+    ("1", "resultat"), ("N", "resultat"), ("2", "resultat"),
+    ("1N", "resultat"), ("N2", "resultat"), ("12", "resultat"),
+    ("over05", "buts"), ("over15", "buts"), ("over25", "buts"), ("over35", "buts"),
+    ("under15", "buts"), ("under25", "buts"), ("under35", "buts"), ("under45", "buts"),
+    ("bttsYes", "deux_marquent"), ("bttsNo", "deux_marquent"),
+    ("ht1", "mi_temps"), ("htN", "mi_temps"), ("ht2", "mi_temps"),
+    ("htOver05", "mi_temps"), ("htOver15", "mi_temps"), ("htUnder15", "mi_temps"),
+]
+SELECTION_FAMILIES = ["resultat", "buts", "deux_marquent", "mi_temps"]
+FAMILY_LABELS = {"resultat": "Résultat", "buts": "Nombre de buts", "deux_marquent": "Les deux marquent",
+                 "mi_temps": "Mi-temps"}
+
+
+def shin_probabilities(odds) -> list[float] | None:
+    """
+    Probabilités sans marge d'un marché complet, méthode de Shin (1993) : la marge pèse
+    davantage sur les outsiders. z trouvé par dichotomie pour que les probabilités somment à 1.
+    """
+    if len(odds) < 2:
+        return None
+    inverse = []
+    for o in odds:
+        if o is None or not math.isfinite(o) or not o > 1:
+            return None
+        inverse.append(1.0 / o)
+    booksum = 0.0
+    for p in inverse:
+        booksum += p
+    if booksum <= 1:
+        return [p / booksum for p in inverse]
+
+    def at(z):
+        return [(math.sqrt(z * z + (4 * (1 - z) * p * p) / booksum) - z) / (2 * (1 - z)) for p in inverse]
+
+    low, high = 0.0, 0.99
+    for _ in range(100):
+        middle = (low + high) / 2
+        total = 0.0
+        for p in at(middle):
+            total += p
+        if total > 1:
+            low = middle
+        else:
+            high = middle
+    probs = at((low + high) / 2)
+    total = 0.0
+    for p in probs:
+        total += p
+    return [p / total for p in probs]
+
+
+def market_targets(odds: dict) -> dict | None:
+    """Probabilités sans marge du 1N2, et de « plus de 2,5 buts » et « les deux marquent » si connues."""
+    result = shin_probabilities([odds.get("1"), odds.get("N"), odds.get("2")])
+    if not result:
+        return None
+    goals = shin_probabilities([odds.get("over25"), odds.get("under25")])
+    btts = shin_probabilities([odds.get("bttsYes"), odds.get("bttsNo")])
+    return {"home": result[0], "draw": result[1], "away": result[2],
+            "over25": goals[0] if goals else None, "bttsYes": btts[0] if btts else None}
+
+
+def _clamp_log(value: float) -> float:
+    return min(_LOG_MAX_RATE, max(_LOG_MIN_RATE, value))
+
+
+def _market_residuals(x: float, y: float, targets: dict, rho: float) -> list[float]:
+    m = score_model(math.exp(x), math.exp(y), rho)["markets"]
+    r = [m["home"] - targets["home"], m["away"] - targets["away"]]
+    if targets["over25"] is not None:
+        r.append(m["over25"] - targets["over25"])
+    if targets["bttsYes"] is not None:
+        r.append(m["bttsYes"] - targets["bttsYes"])
+    return r
+
+
+def _sum_squares(values) -> float:
+    total = 0.0
+    for v in values:
+        total += v * v
+    return total
+
+
+def fit_market_rates(targets: dict, rho: float = MARKET_RHO) -> dict | None:
+    """
+    λ et μ (en logarithme) qui reproduisent au mieux les probabilités du marché, par
+    Levenberg-Marquardt. Avec le seul 1N2, la solution est exacte. None si les cotes ne
+    sont pas reproductibles à un point de probabilité près.
+    """
+    if not all(0 < targets[k] < 1 for k in ("home", "draw", "away")):
+        return None
+    start_total = 2.7
+    x = _clamp_log(math.log(start_total * (targets["home"] + targets["draw"] / 2)))
+    y = _clamp_log(math.log(start_total * (targets["away"] + targets["draw"] / 2)))
+    r = _market_residuals(x, y, targets, rho)
+    cost = _sum_squares(r)
+    damping = 1e-3
+
+    iteration = 0
+    while iteration < _FIT_MAX_ITERATIONS and cost > 1e-28:
+        iteration += 1
+        rxp = _market_residuals(x + _FIT_STEP, y, targets, rho)
+        rxm = _market_residuals(x - _FIT_STEP, y, targets, rho)
+        ryp = _market_residuals(x, y + _FIT_STEP, targets, rho)
+        rym = _market_residuals(x, y - _FIT_STEP, targets, rho)
+        a11 = a12 = a22 = g1 = g2 = 0.0
+        for i in range(len(r)):
+            jx = (rxp[i] - rxm[i]) / (2 * _FIT_STEP)
+            jy = (ryp[i] - rym[i]) / (2 * _FIT_STEP)
+            a11 += jx * jx
+            a12 += jx * jy
+            a22 += jy * jy
+            g1 += jx * r[i]
+            g2 += jy * r[i]
+
+        moved = -1.0
+        for _ in range(30):
+            b11 = a11 * (1 + damping)
+            b22 = a22 * (1 + damping)
+            det = b11 * b22 - a12 * a12
+            if not det > 0:
+                damping *= 10
+                continue
+            nx = _clamp_log(x - (b22 * g1 - a12 * g2) / det)
+            ny = _clamp_log(y - (b11 * g2 - a12 * g1) / det)
+            nr = _market_residuals(nx, ny, targets, rho)
+            next_cost = _sum_squares(nr)
+            if next_cost < cost:
+                moved = abs(nx - x) + abs(ny - y)
+                x, y, r, cost = nx, ny, nr, next_cost
+                damping = max(1e-15, damping / 10)
+                break
+            damping *= 10
+        if moved < 1e-13:
+            break
+
+    error = math.sqrt(cost / len(r))
+    if not error <= FIT_MAX_ERROR:
+        return None
+    return {"lambda": math.exp(x), "mu": math.exp(y), "rho": rho, "error": error,
+            "uses_goals": targets["over25"] is not None, "uses_btts": targets["bttsYes"] is not None}
+
+
+def half_time_model(full_time: dict, share: float = FIRST_HALF_SHARE) -> dict:
+    """Loi des scores de la 1re mi-temps : buts indépendants, 44 % des buts attendus du match."""
+    return score_model(share * full_time["lambda"], share * full_time["mu"], 0.0)
+
+
+def selection_probabilities(full_time: dict, half_time: dict) -> dict:
+    """Probabilité de chaque pari, tirée des lois exactes des scores du match et de la 1re mi-temps."""
+    m = full_time["markets"]
+    grid = full_time["display_matrix"]
+    up_to_four = 0.0
+    for x in range(5):
+        for y in range(5 - x):
+            up_to_four += float(grid[x, y])
+    h = half_time["markets"]
+    return {
+        "1": m["home"], "N": m["draw"], "2": m["away"],
+        "1N": m["home"] + m["draw"], "N2": m["draw"] + m["away"], "12": m["home"] + m["away"],
+        "over05": 1 - float(grid[0, 0]), "over15": m["over15"], "over25": m["over25"], "over35": m["over35"],
+        "under15": 1 - m["over15"], "under25": 1 - m["over25"], "under35": 1 - m["over35"], "under45": up_to_four,
+        "bttsYes": m["bttsYes"], "bttsNo": 1 - m["bttsYes"],
+        "ht1": h["home"], "htN": h["draw"], "ht2": h["away"],
+        "htOver05": 1 - float(half_time["display_matrix"][0, 0]), "htOver15": h["over15"],
+        "htUnder15": 1 - h["over15"],
+    }
+
+
+def evaluate_selections(probs: dict, odds: dict) -> list[dict]:
+    """Chaque pari avec sa probabilité, sa cote juste et, si elle est connue, sa cote réelle."""
+    selections = []
+    for key, family in SELECTIONS:
+        prob = probs[key]
+        real = odds.get(key)
+        price = float(real) if real is not None and real > 1 else None
+        selections.append({
+            "key": key, "family": family, "prob": prob,
+            "fair_odds": 1 / prob if prob > 0 else math.inf,
+            "odds": price, "ev": prob * price - 1 if price is not None else None,
+        })
+    return selections
+
+
+def known_odds(match: dict) -> dict:
+    """Cotes réelles connues d'un match : 1N2 et marchés principaux, puis cotes complémentaires."""
+    odds = {}
+
+    def put(key, value):
+        if value is not None and math.isfinite(value) and value > 1:
+            odds[key] = float(value)
+
+    put("1", match.get("odds_1"))
+    put("N", match.get("odds_N"))
+    put("2", match.get("odds_2"))
+    put("over25", match.get("odds_over25"))
+    put("over35", match.get("odds_over35"))
+    put("bttsYes", match.get("odds_btts"))
+    for key, value in (match.get("extra_odds") or {}).items():
+        put(key, value)
+    return odds
+
+
+def analyze_markets(match: dict, independent: dict | None) -> dict | None:
+    """Probabilités de tous les paris d'un match : cotes du marché d'abord, modèle indépendant sinon."""
+    odds = known_odds(match)
+    targets = market_targets(odds)
+    fit = fit_market_rates(targets) if targets else None
+    if fit:
+        full_time, source = score_model(fit["lambda"], fit["mu"], fit["rho"]), "marche"
+    elif independent:
+        full_time, source = independent, "modele"
+    else:
+        return None
+    half_time = half_time_model(full_time)
+    return {"source": source, "fit": fit, "full_time": full_time, "half_time": half_time,
+            "selections": evaluate_selections(selection_probabilities(full_time, half_time), odds)}
+
+
+def _leg_price(selection: dict) -> float:
+    return selection["odds"] if selection["odds"] is not None else selection["fair_odds"]
+
+
+def most_probable_combo(candidates: list[dict], legs: int, min_odds: float, families) -> dict | None:
+    """
+    Combiné le plus probable : un pari par match, cote au moins égale au minimum ; pour
+    chaque match le pari éligible le plus probable, puis les matchs où il est le plus sûr.
+    """
+    picks = []
+    for candidate in candidates:
+        best = None
+        for selection in candidate["selections"]:
+            if selection["family"] not in families:
+                continue
+            if not 0 < selection["prob"] < 1:
+                continue
+            if not _leg_price(selection) >= min_odds:
+                continue
+            if (best is None or selection["prob"] > best["prob"]
+                    or (selection["prob"] == best["prob"] and _leg_price(selection) > _leg_price(best))):
+                best = selection
+        if best:
+            picks.append({**best, "fixture_id": candidate["fixture_id"]})
+    picks.sort(key=lambda leg: (-leg["prob"], leg["fixture_id"]))
+
+    count = max(0, int(legs))
+    chosen = picks[:count]
+    if len(chosen) < 2:
+        return None
+    joint, odds = 1.0, 1.0
+    for leg in chosen:
+        joint *= leg["prob"]
+        odds = odds * leg["odds"] if odds is not None and leg["odds"] is not None else None
+    return {"legs": chosen, "joint_prob": joint, "fair_odds": 1 / joint, "odds": odds,
+            "ev": joint * odds - 1 if odds is not None else None, "bench": picks[count:count + 3]}
+
+
+# ==============================================================================
 # CLIENT API-FOOTBALL (RapidAPI ou API-Sports) : cache, parallélisme, aucune cote inventée
 # ==============================================================================
 BASE_URLS = {
@@ -548,15 +875,27 @@ def _to_odd(value) -> float | None:
     return odd if odd > 1 else None
 
 
+_EXTRA_MARKETS = [
+    (("Goals Over/Under",), 5, {"Over 0.5": "over05", "Over 1.5": "over15", "Under 1.5": "under15",
+                                "Under 2.5": "under25", "Under 3.5": "under35", "Under 4.5": "under45"}),
+    (("Both Teams Score",), 8, {"No": "bttsNo"}),
+    (("Double Chance",), 12, {"Home/Draw": "1N", "Draw/Away": "N2", "Home/Away": "12"}),
+    (("First Half Winner",), 13, {"Home": "ht1", "Draw": "htN", "Away": "ht2"}),
+    (("Goals Over/Under First Half",), 6, {"Over 0.5": "htOver05", "Over 1.5": "htOver15", "Under 1.5": "htUnder15"}),
+]
+
+
 def parse_bookmaker_odds(item: dict) -> dict:
     """Cotes réelles du premier bookmaker ; une cote absente reste None."""
     odds = {"odds_1": None, "odds_N": None, "odds_2": None, "odds_over25": None,
-            "odds_over35": None, "odds_btts": None, "odds_handicap_minus2": None, "odds_source": None}
+            "odds_over35": None, "odds_btts": None, "odds_handicap_minus2": None, "odds_source": None,
+            "extra_odds": None}
     bookmakers = item.get("bookmakers") or []
     if not bookmakers:
         return odds
     bookmaker = bookmakers[0]
     odds["odds_source"] = bookmaker.get("name") or "Bookmaker"
+    extra = {}
     for bet in bookmaker.get("bets") or []:
         name, bet_id = bet.get("name"), bet.get("id")
         values = {str(v.get("value")).strip(): _to_odd(v.get("odd")) for v in bet.get("values") or []}
@@ -568,6 +907,13 @@ def parse_bookmaker_odds(item: dict) -> dict:
             odds["odds_btts"] = values.get("Yes")
         elif name == "Handicap Result":
             odds["odds_handicap_minus2"] = values.get("Home -2") or values.get("Home -2.0")
+        market = next((m for m in _EXTRA_MARKETS if name in m[0] or bet_id == m[1]), None)
+        if market:
+            for label, key in market[2].items():
+                if values.get(label) is not None:
+                    extra[key] = values[label]
+    if extra:
+        odds["extra_odds"] = extra
     return odds
 
 
@@ -592,7 +938,8 @@ def parse_history(body: dict) -> list[dict]:
     return results
 
 
-def _quota_from_headers(headers) -> dict | None:
+def _quota_from_headers(headers, now: float | None = None) -> dict | None:
+    """Quota consommé ; avec `now` (secondes), la date de renouvellement quand l'API l'indique."""
     if not headers:
         return None
     lowered = {str(k).lower(): v for k, v in dict(headers).items()}
@@ -601,12 +948,21 @@ def _quota_from_headers(headers) -> dict | None:
         remaining = int(lowered["x-ratelimit-requests-remaining"])
     except (KeyError, TypeError, ValueError):
         return None
-    return {"current": max(0, limit - remaining), "limit_day": limit}
+    quota = {"current": max(0, limit - remaining), "limit_day": limit}
+    try:
+        reset = int(lowered["x-ratelimit-requests-reset"])
+    except (KeyError, TypeError, ValueError):
+        reset = None
+    if now is not None and reset is not None:
+        quota["resetAt"] = datetime.fromtimestamp(now + reset, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+    return quota
 
 
-def _fixtures_path(mode: str, today: str) -> str:
+def _fixtures_path(mode: str, today: str, league_id=None) -> str:
     if mode == "live":
         return "/fixtures?live=all"
+    if league_id is not None:
+        return f"/fixtures?league={league_id}&next=20"
     if mode == "next":
         return "/fixtures?next=15"
     return f"/fixtures?date={today}&timezone=UTC"
@@ -711,6 +1067,27 @@ class ApiFootballClient:
                     odds_map[fixture_id] = item
         return odds_map
 
+    def _odds_for_league(self, provider: str, api_key: str, league_id, season) -> dict:
+        """Cotes d'une compétition pour une saison, pages bornées : plus sûr que par date un jour chargé."""
+        def page_path(page):
+            return f"/odds?league={league_id}&season={season}&bookmaker={BOOKMAKER_ID}&page={page}"
+
+        first = self._cached(provider, api_key, page_path(1), TTL["odds"])
+        pages = [first]
+        total = int(((first.get("paging") or {}).get("total")) or 1)
+        for page in range(2, min(total, MAX_ODDS_PAGES) + 1):
+            try:
+                pages.append(self._cached(provider, api_key, page_path(page), TTL["odds"]))
+            except Exception:  # noqa: BLE001 - une page manquante ne bloque pas l'analyse
+                continue
+        odds_map = {}
+        for body in pages:
+            for item in body.get("response") or []:
+                fixture_id = (item.get("fixture") or {}).get("id")
+                if fixture_id is not None:
+                    odds_map[fixture_id] = item
+        return odds_map
+
     def _history(self, provider: str, api_key: str, league_id, season) -> list[dict]:
         body = self._cached(provider, api_key, f"/fixtures?league={league_id}&season={season}", TTL["history"], 12.0)
         return parse_history(body)
@@ -730,10 +1107,12 @@ class ApiFootballClient:
             cache_key, TTL["history"], lambda: fit_dixon_coles(results, reference_time=now_ms)
         )
 
-    def load_matches(self, api_key: str, mode: str, today: str, now_ms: float | None = None) -> dict:
+    def load_matches(self, api_key: str, mode: str, today: str, now_ms: float | None = None,
+                     competition: str = "featured") -> dict:
         key = api_key.strip()
         now_ms = self._clock() * 1000.0 if now_ms is None else now_ms
-        path = _fixtures_path(mode, today)
+        league_id = None if competition == "featured" else API_FOOTBALL_LEAGUES[competition]
+        path = _fixtures_path(mode, today, league_id)
         fixtures_ttl = TTL["fixtures_live"] if mode == "live" else TTL["fixtures"]
 
         info = self.detect_provider(key)
@@ -752,21 +1131,34 @@ class ApiFootballClient:
         provider = info["provider"]
 
         prefetched = {}
-        if mode == "today":
+        if mode == "today" and league_id is None:
             prefetched[today] = self._executor.submit(self._odds_for_date, provider, key, today)
         if fixtures_body is None:
             fixtures_body = self._cached(provider, key, path, fixtures_ttl)
         fixtures = list(fixtures_body.get("response") or [])
+        if league_id is not None and mode == "live":
+            fixtures = [f for f in fixtures if (f.get("league") or {}).get("id") == league_id]
         fell_back = False
-        if mode == "today":
+        if mode == "today" and league_id is None:
             fixtures = [f for f in fixtures if is_pre_match(_status_short(f))]
             if not fixtures:
                 fixtures = list(self._cached(provider, key, "/fixtures?next=15", TTL["fixtures"]).get("response") or [])
                 fell_back = True
+        upcoming_in_competition = ([f for f in fixtures if is_pre_match(_status_short(f))]
+                                   if league_id is not None and mode != "live" else [])
+        if league_id is not None and mode == "today":
+            fixtures = [f for f in fixtures if _fixture_date(f) == today]
 
         candidates = fixtures if mode == "live" else [f for f in fixtures if is_pre_match(_status_short(f))]
         odds_map: dict = {}
-        if mode != "live":
+        if mode != "live" and league_id is not None:
+            season = (candidates[0].get("league") or {}).get("season") if candidates else None
+            if season is not None:
+                try:
+                    odds_map.update(self._odds_for_league(provider, key, league_id, season))
+                except Exception:  # noqa: BLE001 - sans cotes, les matchs restent affichés
+                    pass
+        elif mode != "live":
             dates = sorted({_fixture_date(f) for f in candidates if _fixture_date(f)})[:MAX_ODDS_DATES]
             futures = {d: prefetched.get(d) or self._executor.submit(self._odds_for_date, provider, key, d) for d in dates}
             for future in futures.values():
@@ -808,14 +1200,21 @@ class ApiFootballClient:
         message = f"{len(matches)} rencontres, {with_odds_count} avec cotes, {modelled} modélisées"
         if fell_back:
             message += " (plus de match à venir aujourd'hui : prochains matchs affichés)"
-        if quota:
-            message += f" · quota {quota['current']}/{quota['limit_day']}"
+        if league_id is not None:
+            label = COMPETITIONS[competition]
+            message = f"{label} : {message}"
+            if mode == "today" and not matches:
+                message = (f"Pas de match de {label} aujourd'hui. Choisissez « Prochains Matchs » pour la prochaine journée."
+                           if upcoming_in_competition else f"Aucun match de {label} à venir pour le moment.")
         return {
             "success": True,
             "is_live": True,
+            "provider": "api-football",
             "source": "API-Football (RapidAPI)" if provider == "rapidapi" else "API-Football (API-Sports)",
             "message": message,
             "quota": quota,
+            "quota_period": "jour",
+            "data_fetched_at": None,
             "matches": matches,
         }
 
@@ -862,34 +1261,572 @@ class ApiFootballClient:
 
 
 # ==============================================================================
-# DONNÉES DE DÉMONSTRATION (identiques à src/data/demoMatches.json)
+# CACHE DISQUE PARTAGÉ AVEC LE SERVEUR NODE (même format que server/diskCache.ts)
 # ==============================================================================
-DEMO_SOURCE = "Mode Démonstration"
-DEMO_MESSAGE = (
-    "Aucune clé API : affiches et cotes de démonstration. Sans historique de résultats, λ et μ sont "
-    "déduits des cotes elles-mêmes : le modèle reproduit alors le marché et ne peut trouver aucune "
-    "valeur, ce qui est le comportement attendu."
-)
-_DEMO_ROWS = [
-    # id, domicile, extérieur, ligue, pays, λ, μ, cotes 1, N, 2, Over 2.5, Over 3.5, BTTS, handicap -2
-    (101, "Molde FK", "SK Trygg/Lade", "NM Cup", "Norway", 3.37, 0.37, 1.04, 15.5, 39.2, 1.32, 1.85, 2.1, 1.65),
-    (102, "Manchester City", "Arsenal", "Premier League", "England", 1.74, 1.18, 1.95, 3.75, 3.9, 1.72, 2.8, 1.68, 5.5),
-    (103, "Bayern Munich", "Borussia Dortmund", "Bundesliga", "Germany", 2.32, 1.21, 1.55, 4.8, 5.25, 1.4, 2.05, 1.5, 3.2),
-    (104, "Rosenborg BK", "IF Floeya", "NM Cup", "Norway", 2.74, 0.6, 1.15, 7.9, 14.5, 1.45, 2.15, 2.05, 2.05),
-    (105, "Paris Saint-Germain", "Olympique de Marseille", "Ligue 1", "France", 2.07, 1.11, 1.62, 4.4, 4.9, 1.55, 2.4, 1.65, 3.9),
-    (106, "Inter Milan", "Napoli", "Serie A", "Italy", 1.55, 1.12, 2.05, 3.4, 3.65, 1.88, 3.25, 1.75, 6.2),
-]
-DEMO_MATCHES: list[dict] = [
-    {
-        "fixture_id": fid, "home_team": home, "away_team": away, "league": league, "country": country,
-        "status": "NS", "status_long": "Non commencé", "elapsed": None, "live_goals": None, "match_date": "",
-        "lambda_home": lam, "mu_away": mu, "rho": -0.06,
-        "model_source": "Démonstration : λ et μ implicites des cotes",
-        "odds_1": o1, "odds_N": on, "odds_2": o2, "odds_over25": o25, "odds_over35": o35, "odds_btts": obtts,
-        "odds_handicap_minus2": oh2, "odds_source": "Cotes de démonstration",
+CACHE_DIR = Path(__file__).resolve().parent / ".cache" / "sportapi"
+
+
+class DiskCache:
+    """
+    Cache JSON sur disque : un fichier sha1(clé).json contenant {"storedAt": ms, "value": ...}.
+    Le serveur Node utilise le même format et le même dossier : une réponse déjà payée par
+    l'un n'est pas redemandée par l'autre, ce qui compte avec 50 requêtes par mois.
+    """
+
+    def __init__(self, directory, clock=time.time):
+        self._dir = Path(directory)
+        self._clock = clock
+
+    def _file(self, key: str) -> Path:
+        return self._dir / f"{hashlib.sha1(key.encode('utf-8')).hexdigest()}.json"
+
+    def read(self, key: str, ttl: float) -> dict | None:
+        try:
+            entry = json.loads(self._file(key).read_text(encoding="utf-8"))
+            stored_at = float(entry["storedAt"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        if self._clock() * 1000.0 - stored_at >= ttl * 1000.0:
+            return None
+        return {"value": entry.get("value"), "stored_at": stored_at}
+
+    def write(self, key: str, value, stored_at: float | None = None) -> None:
+        stamp = int(self._clock() * 1000) if stored_at is None else stored_at
+        target = self._file(key)
+        temporary = target.with_name(f"{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+            temporary.write_text(json.dumps({"storedAt": stamp, "value": value}, ensure_ascii=False,
+                                            separators=(",", ":")), encoding="utf-8")
+            os.replace(temporary, target)  # remplacement atomique : jamais de fichier à moitié écrit
+        except (OSError, TypeError, ValueError):
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+# ==============================================================================
+# CLIENT SPORTAPI (RapidAPI) : 50 requêtes par mois, d'où un cache disque systématique
+# ==============================================================================
+SPORTAPI_BASE_URL = "https://sportapi7.p.rapidapi.com/api/v1"
+SPORTAPI_HOST = "sportapi7.p.rapidapi.com"
+SPORTAPI_TTL = {
+    "featured": 6 * 3600,
+    "schedule": 12 * 3600,  # calendrier d'une compétition : il change rarement
+    "odds": 6 * 3600,
+    "live": 60,
+    "seasons": 30 * 86400,
+    "standings": 3 * 86400,
+}
+SPORTAPI_MAX_MATCHES = 20
+SPORTAPI_MAX_ODDS_DATES = 3
+SPORTAPI_BOOKMAKER = "bet365"
+# Compétitions proposées (identiques à src/lib/competitions.ts) et leurs identifiants par fournisseur.
+COMPETITIONS = {
+    "featured": "Les plus suivis", "ucl": "Ligue des champions", "uel": "Ligue Europa",
+    "uecl": "Ligue Conférence", "epl": "Premier League", "laliga": "LaLiga", "seriea": "Serie A",
+    "bundesliga": "Bundesliga", "ligue1": "Ligue 1",
+}
+SPORTAPI_TOURNAMENTS = {"ucl": 7, "uel": 679, "uecl": 17015, "epl": 17, "laliga": 8, "seriea": 23,
+                        "bundesliga": 35, "ligue1": 34}
+API_FOOTBALL_LEAGUES = {"ucl": 2, "uel": 3, "uecl": 848, "epl": 39, "laliga": 140, "seriea": 135,
+                        "bundesliga": 78, "ligue1": 61}
+DAYS_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+_GOAL_LINES = {"0.5": {"Over": "over05"}, "1.5": {"Over": "over15", "Under": "under15"},
+               "2.5": {"Over": "over25", "Under": "under25"}, "3.5": {"Over": "over35", "Under": "under35"},
+               "4.5": {"Under": "under45"}}
+_SPORTAPI_STATUS = {"notstarted": "NS", "inprogress": "LIVE", "finished": "FT", "postponed": "PST",
+                    "canceled": "CANC"}
+_FRACTION = re.compile(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
+
+
+def fractional_to_decimal(value) -> float | None:
+    """« 9/10 » -> 1,9 ; une cote déjà décimale est conservée, une cote sans valeur devient None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value) if value > 1 else None
+    if not isinstance(value, str):
+        return None
+    match = _FRACTION.fullmatch(value.strip())
+    if match:
+        num, den = float(match.group(1)), float(match.group(2))
+        return 1 + num / den if num > 0 and den > 0 else None
+    try:
+        decimal = float(value)
+    except ValueError:
+        return None
+    return decimal if math.isfinite(decimal) and decimal > 1 else None
+
+
+def parse_event_odds(body: dict) -> dict:
+    """
+    Cotes réelles de tous les marchés d'un match (/event/{id}/odds/1/all), par pari. Les noms
+    des choix sont parfois faux : pour un marché en trois issues, l'ordre domicile, nul,
+    extérieur fait foi dès que les noms ne sont pas exactement 1, X et 2.
+    """
+    odds = {}
+
+    def put(key, value):
+        decimal = fractional_to_decimal(value)
+        if key and decimal is not None:
+            odds[key] = decimal
+
+    for market in (body or {}).get("markets") or []:
+        if market.get("isLive") or market.get("suspended"):
+            continue
+        choices = market.get("choices") if isinstance(market.get("choices"), list) else []
+        names = [str(c.get("name") or "").strip() for c in choices]
+        group, period = str(market.get("marketGroup") or ""), str(market.get("marketPeriod") or "")
+
+        def three_way(keys):
+            by_name = len(names) == 3 and all(n in names for n in ("1", "X", "2"))
+            for i, choice in enumerate(choices):
+                put(keys[("1", "X", "2").index(names[i])] if by_name else keys[i], choice.get("fractionalValue"))
+
+        if len(choices) == 3 and group == "1X2" and period == "Full-time":
+            three_way(("1", "N", "2"))
+        elif len(choices) == 3 and group == "1X2" and period == "1st half":
+            three_way(("ht1", "htN", "ht2"))
+        elif group == "Double chance" and period == "Full-time":
+            for i, choice in enumerate(choices):
+                put({"1X": "1N", "X2": "N2", "12": "12"}.get(names[i]), choice.get("fractionalValue"))
+        elif group == "Both teams to score" and period == "Full-time":
+            for i, choice in enumerate(choices):
+                put({"Yes": "bttsYes", "No": "bttsNo"}.get(names[i]), choice.get("fractionalValue"))
+        elif group == "Match goals" and period == "Full-time":
+            line = _GOAL_LINES.get(str(market.get("choiceGroup") or ""))
+            if line:
+                for i, choice in enumerate(choices):
+                    put(line.get(names[i]), choice.get("fractionalValue"))
+    return odds
+
+
+def _utc_date(timestamp_seconds) -> str:
+    return datetime.fromtimestamp(float(timestamp_seconds), tz=timezone.utc).date().isoformat()
+
+
+def _number(value) -> float:
+    try:
+        return float(value) if value is not None else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+class SportApiClient:
+    """
+    Données football réelles via SportAPI, pour une clé RapidAPI non abonnée à API-Football.
+    Une synchronisation coûte 2 requêtes : les matchs les plus suivis des trois prochains
+    jours, puis les cotes 1N2 de toute une date en un lot. Le modèle s'appuie sur le
+    classement de chaque ligue, gardé plusieurs jours, quand la journée le rend exploitable.
+    """
+
+    def __init__(self, fetch, disk: DiskCache | None = None, clock=time.time):
+        self._fetch = fetch
+        self._clock = clock
+        self._disk = disk or DiskCache(CACHE_DIR, clock)
+        self._memory = TtlCache(500, clock=clock)
+        self._quota: dict = {}
+
+    @staticmethod
+    def _key_id(api_key: str) -> str:
+        return hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16]
+
+    def _get(self, api_key: str, path: str, ttl: float, persist: bool = True) -> dict | None:
+        """Cache mémoire, puis disque ; une requête réseau seulement si les deux sont périmés."""
+        key_id = self._key_id(api_key)
+        cache_key = f"{key_id}:{path}"
+
+        def load():
+            if persist:
+                stored = self._disk.read(cache_key, ttl)
+                if stored is not None:
+                    return {"body": stored["value"], "fetched_at": stored["stored_at"]}
+            status, body, headers = self._fetch(
+                SPORTAPI_BASE_URL + path, {"x-rapidapi-key": api_key, "x-rapidapi-host": SPORTAPI_HOST}, 12.0)
+            quota = _quota_from_headers(headers, now=self._clock())
+            if quota:
+                self._quota[key_id] = quota
+                self._disk.write(f"quota:{key_id}", quota)
+            if status == 404:
+                return None
+            if status in (401, 403):
+                raise ApiError("Clé RapidAPI non abonnée à SportAPI.", 401)
+            if status == 429:
+                raise ApiError("Quota SportAPI épuisé pour ce mois-ci.", 429)
+            if status != 200:
+                raise ApiError(f"SportAPI : HTTP {status}", status)
+            fetched = {"body": body, "fetched_at": int(self._clock() * 1000)}
+            if persist:
+                self._disk.write(cache_key, body, fetched["fetched_at"])
+            return fetched
+
+        def ttl_for(value):
+            if not value:
+                return ttl
+            return max(1.0, ttl - (self._clock() - value["fetched_at"] / 1000.0))
+
+        return self._memory.get_or_load(cache_key, ttl, load, ttl_for=ttl_for)
+
+    def _is_cached(self, api_key: str, path: str, ttl: float) -> bool:
+        cache_key = f"{self._key_id(api_key)}:{path}"
+        return self._memory.get(cache_key) is not _MISSING or self._disk.read(cache_key, ttl) is not None
+
+    def _load_quota(self, api_key: str) -> None:
+        key_id = self._key_id(api_key)
+        if key_id in self._quota:
+            return
+        stored = self._disk.read(f"quota:{key_id}", 40 * 86400)
+        if stored and isinstance(stored["value"], dict):
+            self._quota[key_id] = stored["value"]
+
+    @staticmethod
+    def _season_id(seasons: dict | None):
+        season_list = ((seasons or {}).get("body") or {}).get("seasons") or []
+        return (season_list[0] or {}).get("id") if season_list else None
+
+    def _league_ratings(self, api_key: str, league_id) -> dict | None:
+        seasons = self._get(api_key, f"/unique-tournament/{league_id}/seasons", SPORTAPI_TTL["seasons"])
+        season_id = self._season_id(seasons)
+        if season_id is None:
+            return None
+        standings = self._get(api_key, f"/unique-tournament/{league_id}/season/{season_id}/standings/total",
+                              SPORTAPI_TTL["standings"])
+        rows = []
+        for table in ((standings or {}).get("body") or {}).get("standings") or []:
+            for row in (table or {}).get("rows") or []:
+                rows.append({
+                    "teamId": str((row.get("team") or {}).get("id")),
+                    "matches": _number(row.get("matches")),
+                    "goalsFor": _number(row.get("scoresFor")),
+                    "goalsAgainst": _number(row.get("scoresAgainst")),
+                })
+        return ratings_from_standings(rows)
+
+    def event_odds(self, api_key: str, event_id: int) -> dict:
+        """Toutes les cotes bet365 d'un match : 1 requête, gardée 6 h et partagée avec le serveur."""
+        key = api_key.strip()
+        self._load_quota(key)
+        fetched = self._get(key, f"/event/{int(event_id)}/odds/1/all", SPORTAPI_TTL["odds"])
+        if not fetched:
+            raise ApiError("Aucune cote détaillée pour ce match.", 404)
+        return {"odds": parse_event_odds(fetched["body"]),
+                "fetched_at": datetime.fromtimestamp(fetched["fetched_at"] / 1000.0, tz=timezone.utc).isoformat(),
+                "quota": self._quota.get(self._key_id(key))}
+
+    def cached_event_odds(self, api_key: str, event_id: int) -> dict | None:
+        """Cotes complètes déjà payées, par l'application web ou par celle-ci ; jamais de requête."""
+        path = f"/event/{int(event_id)}/odds/1/all"
+        if not self._is_cached(api_key.strip(), path, SPORTAPI_TTL["odds"]):
+            return None
+        fetched = self._get(api_key.strip(), path, SPORTAPI_TTL["odds"])
+        return parse_event_odds(fetched["body"]) if fetched else None
+
+    def load_matches(self, api_key: str, mode: str, today: str, competition: str = "featured") -> dict:
+        key = api_key.strip()
+        self._load_quota(key)
+        tournament_id = None if competition == "featured" else SPORTAPI_TOURNAMENTS[competition]
+        label = COMPETITIONS.get(competition, competition)
+
+        def kickoff(event):
+            return _number(event.get("startTimestamp"))
+
+        if mode == "live":
+            live = self._get(key, "/sport/football/events/live", SPORTAPI_TTL["live"], persist=False)
+            events = [e for e in ((live or {}).get("body") or {}).get("events") or []
+                      if tournament_id is None
+                      or ((e.get("tournament") or {}).get("uniqueTournament") or {}).get("id") == tournament_id]
+            events.sort(key=lambda e: -_number((e.get("tournament") or {}).get("priority")))
+            matches = [self._to_match(e, None, None, "Non calculé en direct") for e in events[:SPORTAPI_MAX_MATCHES]]
+            prefix = "" if tournament_id is None else f"{label} : "
+            return self._result(key, matches, f"{prefix}{len(matches)} matchs en cours", (live or {}).get("fetched_at"))
+
+        # La liste peut venir du cache : un match commencé depuis n'est plus un pari d'avant-match.
+        now = self._clock()
+
+        def upcoming(event):
+            return (event.get("status") or {}).get("type") == "notstarted" and _number(event.get("startTimestamp")) > now
+
+        round_number = None
+        if tournament_id is None:
+            featured = self._get(key, "/odds/1/featured-events-by-popularity/football", SPORTAPI_TTL["featured"])
+            events = [e for e in ((featured or {}).get("body") or {}).get("featuredEvents") or [] if upcoming(e)]
+        else:
+            season_id = self._season_id(self._get(key, f"/unique-tournament/{tournament_id}/seasons",
+                                                  SPORTAPI_TTL["seasons"]))
+            if season_id is None:
+                return self._result(key, [], f"{label} : saison introuvable chez SportAPI.", None)
+            following = self._get(key, f"/unique-tournament/{tournament_id}/season/{season_id}/events/next/0",
+                                  SPORTAPI_TTL["schedule"])
+            scheduled = sorted((e for e in ((following or {}).get("body") or {}).get("events") or [] if upcoming(e)),
+                               key=kickoff)
+            # Prochaine journée : le numéro de journée et la phase du premier match à venir.
+            first_round = (scheduled[0].get("roundInfo") or {}) if scheduled else {}
+            round_number = first_round.get("round") if isinstance(first_round.get("round"), int) else None
+            phase = first_round.get("cupRoundType")
+            events = scheduled if round_number is None else [
+                e for e in scheduled
+                if (e.get("roundInfo") or {}).get("round") == round_number
+                and (e.get("roundInfo") or {}).get("cupRoundType") == phase]
+        next_round = sorted(events, key=kickoff)
+        if mode == "today":
+            events = [e for e in events if _utc_date(e["startTimestamp"]) == today]
+
+        odds_map: dict = {}
+        fetched_at = None
+        for day in sorted({_utc_date(e["startTimestamp"]) for e in events})[:SPORTAPI_MAX_ODDS_DATES]:
+            odds = self._get(key, f"/sport/football/odds/1/{day}", SPORTAPI_TTL["odds"])
+            if not odds:
+                continue
+            fetched_at = odds["fetched_at"] if fetched_at is None else min(fetched_at, odds["fetched_at"])
+            for event_id, entry in ((odds.get("body") or {}).get("odds") or {}).items():
+                odds_map[str(event_id)] = entry
+
+        # Matchs avec cotes d'abord, chaque groupe dans l'ordre des coups d'envoi.
+        with_odds = sorted((e for e in events if str(e.get("id")) in odds_map), key=kickoff)
+        without = sorted((e for e in events if str(e.get("id")) not in odds_map), key=kickoff)
+        selected = (with_odds + without)[:SPORTAPI_MAX_MATCHES]
+
+        # Modèle : uniquement pour les ligues où le classement est exploitable.
+        plans: dict = {}
+        for event in selected:
+            league = (event.get("tournament") or {}).get("uniqueTournament") or {}
+            league_id = league.get("id")
+            if league_id is None or league_id in plans:
+                continue
+            round_info = event.get("roundInfo") or {}
+            round_number = round_info.get("round")
+            if isinstance(round_number, bool) or not isinstance(round_number, (int, float)):
+                round_number = None
+            plans[league_id] = {"round": round_number, "cup": round_info.get("cupRoundType") is not None}
+
+        ratings: dict = {}
+        reasons: dict = {}
+        for league_id, plan in plans.items():
+            if plan["cup"]:
+                reasons[league_id] = "Phase à élimination directe : pas de classement exploitable"
+                continue
+            if plan["round"] is None or plan["round"] - 1 < MIN_STANDINGS_MATCHES:
+                shown = plan["round"] if plan["round"] is not None else "?"
+                reasons[league_id] = f"Début de compétition (journée {shown}) : trop peu de matchs joués"
+                continue
+            # Une ligue n'est payée que pour une compétition choisie ; parmi les plus suivis,
+            # seul un classement déjà en cache sert.
+            seasons_path = f"/unique-tournament/{league_id}/seasons"
+            cached = False
+            if self._is_cached(key, seasons_path, SPORTAPI_TTL["seasons"]):
+                season_id = self._season_id(self._get(key, seasons_path, SPORTAPI_TTL["seasons"]))
+                cached = season_id is not None and self._is_cached(
+                    key, f"/unique-tournament/{league_id}/season/{season_id}/standings/total", SPORTAPI_TTL["standings"])
+            if not cached and tournament_id is None:
+                reasons[league_id] = "Classement non chargé : choisissez cette compétition pour l'analyser"
+                continue
+            try:
+                ratings[league_id] = self._league_ratings(key, league_id)
+            except ApiError as exc:
+                if exc.status in (401, 429):
+                    raise
+                reasons[league_id] = "Classement indisponible"
+            except Exception:  # noqa: BLE001 - une ligue sans classement n'empêche pas les autres
+                reasons[league_id] = "Classement indisponible"
+
+        matches = []
+        for event in selected:
+            league_id = ((event.get("tournament") or {}).get("uniqueTournament") or {}).get("id")
+            matches.append(self._to_match(event, odds_map.get(str(event.get("id"))), ratings.get(league_id),
+                                          reasons.get(league_id)))
+        with_odds_count = sum(1 for m in matches if m["odds_source"])
+        modelled = sum(1 for m in matches if m["lambda_home"] is not None)
+        if tournament_id is None:
+            message = f"{len(matches)} matchs importants, {with_odds_count} avec cotes, {modelled} modélisés"
+            if mode == "today" and not matches:
+                message = "Aucun match important à venir aujourd'hui. Essayez « Prochains Matchs »."
+        elif not next_round:
+            message = f"Aucun match de {label} à venir pour le moment."
+        elif not matches:
+            start = datetime.fromtimestamp(kickoff(next_round[0]), tz=timezone.utc)
+            day = f"{DAYS_FR[start.weekday()]} {start.day} {MONTHS_FR[start.month - 1]}"
+            message = (f"Pas de match de {label} aujourd'hui : la prochaine journée commence le {day}. "
+                       "Choisissez « Prochains Matchs ».")
+        else:
+            round_text = f" · journée {round_number}" if round_number is not None else ""
+            message = (f"{label}{round_text} : {len(matches)} matchs, {with_odds_count} avec cotes, "
+                       f"{modelled} modélisés par le classement")
+        return self._result(key, matches, message, fetched_at)
+
+    def _result(self, api_key: str, matches: list[dict], message: str, fetched_at) -> dict:
+        fetched = (datetime.fromtimestamp(fetched_at / 1000.0, tz=timezone.utc).isoformat()
+                   if fetched_at is not None else None)
+        return {
+            "success": True,
+            "is_live": True,
+            "provider": "sportapi",
+            "source": "SportAPI (RapidAPI)",
+            "message": message,
+            "quota": self._quota.get(self._key_id(api_key)),
+            "quota_period": "mois",
+            "data_fetched_at": fetched,
+            "matches": matches,
+        }
+
+    @staticmethod
+    def _to_match(event: dict, odds_entry: dict | None, ratings: dict | None, reason: str | None) -> dict:
+        tournament = event.get("tournament") or {}
+        league = tournament.get("uniqueTournament") or {}
+        status = event.get("status") or {}
+        status_type = status.get("type")
+        home, away = event.get("homeTeam") or {}, event.get("awayTeam") or {}
+        rates = predict_from_standings(ratings, str(home.get("id")), str(away.get("id"))) if ratings else None
+        if rates:
+            model_source = f"Poisson sur le classement · {league.get('name') or 'Ligue'}"
+        elif reason:
+            model_source = reason
+        elif ratings:
+            model_source = f"Pas assez de matchs joués par ces équipes (minimum {MIN_STANDINGS_MATCHES})"
+        else:
+            model_source = "Classement indisponible"
+        odds = {"odds_1": None, "odds_N": None, "odds_2": None}
+        choices = (odds_entry or {}).get("choices")
+        for choice in choices if isinstance(choices, list) else []:
+            value = fractional_to_decimal((choice or {}).get("fractionalValue"))
+            name = (choice or {}).get("name")
+            if name == "1":
+                odds["odds_1"] = value
+            elif name == "X":
+                odds["odds_N"] = value
+            elif name == "2":
+                odds["odds_2"] = value
+        has_odds = odds["odds_1"] is not None or odds["odds_2"] is not None
+        home_score = (event.get("homeScore") or {}).get("current")
+        away_score = (event.get("awayScore") or {}).get("current")
+        start = event.get("startTimestamp")
+        return {
+            "fixture_id": event.get("id"),
+            "home_team": home.get("name") or "Domicile",
+            "away_team": away.get("name") or "Extérieur",
+            "league": league.get("name") or tournament.get("name") or "Compétition",
+            "country": (tournament.get("category") or {}).get("name") or "",
+            "status": _SPORTAPI_STATUS.get(status_type, status_type.upper() if status_type else "NS"),
+            "status_long": status.get("description") or "",
+            "elapsed": None,
+            "live_goals": ({"home": home_score, "away": away_score}
+                           if status_type == "inprogress" and home_score is not None and away_score is not None
+                           else None),
+            "match_date": datetime.fromtimestamp(float(start), tz=timezone.utc).isoformat() if start else "",
+            "lambda_home": rates["lambda"] if rates else None,
+            "mu_away": rates["mu"] if rates else None,
+            "rho": rates["rho"] if rates else 0.0,
+            "model_source": model_source,
+            **odds,
+            "odds_over25": None,
+            "odds_over35": None,
+            "odds_btts": None,
+            "odds_handicap_minus2": None,
+            "odds_source": f"{SPORTAPI_BOOKMAKER} via SportAPI" if has_odds else None,
+            "extra_odds": None,
+        }
+
+
+# ==============================================================================
+# CHOIX DU FOURNISSEUR ET CLÉ CONFIGURÉE HORS DE L'INTERFACE
+# ==============================================================================
+def is_rapidapi_key(key: str) -> bool:
+    lowered = key.lower()
+    return "msh" in lowered and "jsn" in lowered
+
+
+class FootballDataClient:
+    """
+    Choix du fournisseur selon la clé, comme server/footballData.ts :
+    - clé RapidAPI abonnée à API-Football : API-Football (historique complet, meilleur modèle) ;
+    - clé RapidAPI non abonnée à API-Football : SportAPI ;
+    - clé API-Sports : API-Football en direct.
+    La vérification d'abonnement interroge /status, qui n'entame aucun quota.
+    """
+
+    def __init__(self, fetch, clock=time.time, disk: DiskCache | None = None):
+        self._fetch = fetch
+        self.api_football = ApiFootballClient(fetch, clock=clock)
+        self.sportapi = SportApiClient(fetch, disk=disk, clock=clock)
+        self._subscriptions = TtlCache(100)
+
+    def _has_api_football_on_rapidapi(self, key: str) -> bool:
+        def probe() -> bool:
+            try:
+                status, body, _ = self._fetch(
+                    BASE_URLS["rapidapi"] + "/status",
+                    {"x-rapidapi-key": key, "x-rapidapi-host": "api-football-v1.p.rapidapi.com"}, 6.0)
+            except Exception:  # noqa: BLE001 - une sonde qui échoue vaut « non abonné »
+                return False
+            response = body.get("response") if isinstance(body, dict) else None
+            return status == 200 and isinstance(response, dict) and bool(response.get("account"))
+
+        key_id = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+        return self._subscriptions.get_or_load(f"af:{key_id}", 6 * 3600, probe)
+
+    def uses_sportapi(self, api_key: str) -> bool:
+        key = api_key.strip()
+        return is_rapidapi_key(key) and not self._has_api_football_on_rapidapi(key)
+
+    def load_matches(self, api_key: str, mode: str, today: str, competition: str = "featured") -> dict:
+        key = api_key.strip()
+        if self.uses_sportapi(key):
+            return self.sportapi.load_matches(key, mode, today, competition)
+        return self.api_football.load_matches(key, mode, today, competition=competition)
+
+    def event_odds(self, api_key: str, event_id: int) -> dict:
+        """Toutes les cotes d'un match, à la demande : avec API-Football, elles arrivent déjà avec les matchs."""
+        if self.uses_sportapi(api_key):
+            return self.sportapi.event_odds(api_key, event_id)
+        raise ApiError("Avec API-Football, toutes les cotes disponibles arrivent déjà avec les matchs.", 400)
+
+
+def _read_env_file(path: Path) -> dict:
+    values = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        values[name.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def configured_football_key() -> str:
+    """Clé football hors interface : variables d'environnement, puis fichier .env voisin d'app.py."""
+    env_file = _read_env_file(Path(__file__).resolve().parent / ".env")
+    for name in ("API_FOOTBALL_KEY", "RAPIDAPI_KEY", "SPORTAPI_KEY"):
+        value = (os.environ.get(name) or env_file.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def selection_label(key: str, match: dict) -> str:
+    """Pari en langage courant (identique à src/lib/labels.ts)."""
+    home, away = match.get("home_team", "Domicile"), match.get("away_team", "Extérieur")
+    labels = {
+        "1": f"{home} gagne", "N": "Match nul", "2": f"{away} gagne",
+        "1N": f"{home} gagne ou match nul", "N2": f"{away} gagne ou match nul", "12": "Pas de match nul",
+        "over05": "Au moins 1 but dans le match", "over15": "Au moins 2 buts dans le match",
+        "over25": "Au moins 3 buts dans le match", "over35": "Au moins 4 buts dans le match",
+        "under15": "Au plus 1 but dans le match", "under25": "Au plus 2 buts dans le match",
+        "under35": "Au plus 3 buts dans le match", "under45": "Au plus 4 buts dans le match",
+        "bttsYes": "Les deux équipes marquent", "bttsNo": "Au moins une équipe ne marque pas",
+        "ht1": f"{home} mène à la mi-temps", "htN": "Match nul à la mi-temps", "ht2": f"{away} mène à la mi-temps",
+        "htOver05": "Au moins 1 but en 1re mi-temps", "htOver15": "Au moins 2 buts en 1re mi-temps",
+        "htUnder15": "Au plus 1 but en 1re mi-temps",
     }
-    for fid, home, away, league, country, lam, mu, o1, on, o2, o25, o35, obtts, oh2 in _DEMO_ROWS
-]
+    return labels[key]
+
+
+def format_decimal(value: float, digits: int = 2) -> str:
+    return f"{value:.{digits}f}".replace(".", ",")
 
 
 # ==============================================================================
@@ -919,6 +1856,10 @@ STYLE = """
     .metric-value { font-size: 1.1rem; font-weight: 700; }
 </style>
 """
+
+
+MONTHS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+             "novembre", "décembre"]
 
 
 def format_fcfa(amount: float) -> str:
@@ -973,7 +1914,7 @@ def main() -> None:
     st.markdown(STYLE, unsafe_allow_html=True)
 
     @st.cache_resource
-    def get_client() -> ApiFootballClient:
+    def get_client() -> FootballDataClient:
         local = threading.local()
 
         def fetch(url: str, headers: dict, timeout: float):
@@ -987,22 +1928,30 @@ def main() -> None:
                 body = None
             return response.status_code, body, dict(response.headers)
 
-        return ApiFootballClient(fetch)
+        return FootballDataClient(fetch)
 
     st.title("⚽ QuantBet Engine | Prédictions & Combinés Stochastiques")
-    st.caption("Modèle Dixon-Coles ajusté par maximum de vraisemblance, connecté à API-Football.")
+    st.caption("Matchs et cotes réels via API-Football ou SportAPI, modèle Dixon-Coles ou Poisson sur le classement.")
 
+    configured_key = configured_football_key()
     with st.sidebar:
         st.header("⚙️ Configuration & Trésorerie")
         user_api_key = st.text_input(
-            "Clé API RapidAPI / API-Football", type="password", placeholder="Collez votre clé API ici...",
-            help="Clé RapidAPI ou API-Sports. Sans clé, des données de démonstration sont affichées.",
+            "Clé API (RapidAPI ou API-Sports)", type="password",
+            placeholder="Clé configurée dans .env" if configured_key else "Collez votre clé API ici...",
+            help="Clé RapidAPI (API-Football ou SportAPI) ou API-Sports. Laissez vide si RAPIDAPI_KEY est "
+                 "défini dans le fichier .env ou l'environnement.",
         )
         stream_mode = st.radio(
             "Flux de Données", options=["Matchs du Jour (📅)", "En Direct (🔴 Live)", "Prochains Matchs (⏳)"],
             index=0, horizontal=True,
         )
         mode_param = "live" if "Live" in stream_mode else ("next" if "Prochains" in stream_mode else "today")
+        competition_param = st.selectbox(
+            "Compétition", options=list(COMPETITIONS), format_func=COMPETITIONS.get,
+            help="« Les plus suivis » : les matchs phares des trois prochains jours. Une compétition : sa "
+                 "prochaine journée avec « Prochains Matchs », même dans plus de trois jours.",
+        )
         bankroll = st.number_input("Capital Disponible (Bankroll en FCFA)", min_value=1000, max_value=50_000_000,
                                    value=10_000, step=1000)
         with st.expander("Paramètres du Modèle", expanded=False):
@@ -1011,61 +1960,171 @@ def main() -> None:
         if st.button("🚀 Valider l'API & Lancer l'Analyse", type="primary", width="stretch"):
             st.session_state["api_key_stored"] = user_api_key.strip()
             st.session_state["mode_stored"] = mode_param
+            st.session_state["competition_stored"] = competition_param
 
-    # La clé et le mode ne s'appliquent qu'au clic ; capital et Kelly s'appliquent tout de suite.
-    api_key = st.session_state.get("api_key_stored", "")
+    # La clé saisie, le mode et la compétition ne s'appliquent qu'au clic ; capital et Kelly tout de suite.
+    api_key = st.session_state.get("api_key_stored") or configured_key
     mode = st.session_state.get("mode_stored", mode_param)
+    competition = st.session_state.get("competition_stored", competition_param)
 
-    source, message, matches, error = DEMO_SOURCE, DEMO_MESSAGE, DEMO_MATCHES, None
-    if api_key:
-        with st.spinner("Synchronisation API-Football et ajustement du modèle..."):
-            try:
-                today = datetime.now(timezone.utc).date().isoformat()
-                result = get_client().load_matches(api_key, mode, today)
-                source, message, matches = result["source"], result["message"], result["matches"]
-            except ApiError as exc:
-                error = str(exc)
-            except Exception as exc:  # noqa: BLE001 - erreur réseau affichée, démo conservée
-                error = f"Erreur de connexion API ({exc})"
+    if not api_key:
+        st.info(
+            "**Aucune clé API configurée.** QuantBet n'affiche que des matchs et des cotes réels.\n\n"
+            "1. Créez un compte gratuit sur RapidAPI.\n"
+            "2. Abonnez-vous à l'offre gratuite d'API-Football (100 requêtes par jour, modèle le plus complet) "
+            "ou de SportAPI (50 requêtes par mois).\n"
+            "3. Collez la clé dans la barre latérale, ou ajoutez `RAPIDAPI_KEY=votre_clé` au fichier `.env` "
+            "voisin d'app.py."
+        )
+        return
+
+    client = get_client()
+    with st.spinner("Synchronisation des matchs réels et ajustement du modèle..."):
+        try:
+            today = datetime.now(timezone.utc).date().isoformat()
+            result = client.load_matches(api_key, mode, today, competition)
+        except ApiError as exc:
+            st.error(f"{exc} Vérifiez votre clé, son abonnement et votre quota.")
+            return
+        except Exception as exc:  # noqa: BLE001 - erreur réseau affichée telle quelle
+            st.error(f"Erreur de connexion API ({exc})")
+            return
+    source, message, matches = result["source"], result["message"], result["matches"]
+    uses_sportapi = result.get("provider") == "sportapi"
 
     evaluations = [evaluate_match(m, bankroll, kelly_c) for m in matches]
     selections = [e["best"] for e in evaluations if e["status"] == "retenu"]
     tickets = build_tickets(selections, bankroll, kelly_c)
 
-    if error:
-        st.error(f"{error} Les données de démonstration restent affichées.")
+    # Probabilités de tous les paris : cotes du marché d'abord, en réutilisant gratuitement les
+    # cotes complètes déjà chargées (par cette application ou par l'application web).
+    analyses = {}
+    for evaluation in evaluations:
+        match = evaluation["match"]
+        if not is_pre_match(match.get("status")):
+            continue
+        if uses_sportapi:
+            cached = client.sportapi.cached_event_odds(api_key, match["fixture_id"])
+            if cached:
+                match = {**match, "extra_odds": {**(match.get("extra_odds") or {}), **cached}}
+        analysis = analyze_markets(match, evaluation["model"])
+        if analysis:
+            analyses[match["fixture_id"]] = (match, analysis)
+
     col_info, col_bankroll = st.columns([3, 1])
     col_info.info(f"📡 **Source active :** {source} : {message}")
+    quota = result.get("quota")
+    if quota:
+        remaining = max(0, quota["limit_day"] - quota["current"])
+        period = "ce mois-ci" if result.get("quota_period") == "mois" else "aujourd'hui"
+        if quota.get("resetAt"):
+            try:
+                reset = datetime.fromisoformat(quota["resetAt"].replace("Z", "+00:00"))
+                period = f"jusqu'au {reset.day} {MONTHS_FR[reset.month - 1]}"
+            except ValueError:
+                pass
+        col_info.caption(f"{remaining} requêtes restantes {period}, sur {quota['limit_day']}. "
+                         "Les réponses sont gardées en cache : resynchroniser ne coûte rien tant qu'elles sont fraîches.")
     col_bankroll.metric(label="Bankroll Utilisateur", value=format_fcfa(bankroll))
     st.markdown("---")
+    if not matches:
+        st.warning(message)
+        return
 
-    # SECTION 1 : TICKETS COMBINÉS
-    st.subheader("🎯 Section 1 : Tickets Combinés Filtrés (3 Sélections Max par Ticket)")
+    # SECTION 1 : COMBINÉ LE PLUS PROBABLE
+    st.subheader("🎯 Section 1 : Combiné le plus probable")
+    st.markdown("Un pari par match, choisi pour que le ticket ait la plus grande chance de passer. Les chances "
+                "sont tirées des cotes du marché, marge du bookmaker retirée.")
+    col_legs, col_odds, col_families = st.columns([1, 1, 2])
+    legs = col_legs.slider("Nombre de matchs", min_value=2, max_value=6, value=3)
+    min_odds = col_odds.selectbox("Cote minimale de chaque pari", options=[1.2, 1.3, 1.5, 1.8], index=1,
+                                  format_func=format_decimal)
+    families = col_families.multiselect("Types de paris", options=SELECTION_FAMILIES, default=SELECTION_FAMILIES,
+                                        format_func=FAMILY_LABELS.get)
+    candidates = [{"fixture_id": fixture_id, "selections": analysis["selections"]}
+                  for fixture_id, (_, analysis) in analyses.items()]
+    combo = most_probable_combo(candidates, legs, min_odds, families or SELECTION_FAMILIES)
+    if not combo:
+        st.warning("Pas assez de matchs à venir avec un pari à cette cote. Baissez la cote minimale ou ajoutez "
+                   "des types de paris.")
+    else:
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Chance que tout passe", f"{combo['joint_prob'] * 100:.0f} %",
+                  f"environ 1 fois sur {max(1, round(1 / combo['joint_prob']))}", delta_color="off")
+        c2.metric("Cote totale bet365" if combo["odds"] is not None else "Cote totale juste",
+                  format_decimal(combo["odds"] if combo["odds"] is not None else combo["fair_odds"]))
+        if combo["ev"] is not None:
+            c3.metric("Rendement moyen", f"{combo['ev'] * 100:+.1f} %".replace(".", ","))
+        else:
+            c3.metric("À jouer si la cote totale dépasse", format_decimal(combo["fair_odds"]))
+        leg_rows = []
+        for leg in combo["legs"]:
+            match = analyses[leg["fixture_id"]][0]
+            leg_rows.append({
+                "Match": f"{match['home_team']} – {match['away_team']}",
+                "Pari": selection_label(leg["key"], match),
+                "Chance": f"{leg['prob'] * 100:.0f} %",
+                "Cote": (f"{format_decimal(leg['odds'])} (bet365)" if leg["odds"] is not None
+                         else f"{format_decimal(leg['fair_odds'])} (juste)"),
+            })
+        st.dataframe(pd.DataFrame(leg_rows), hide_index=True)
+        if combo["bench"]:
+            bench = [f"{analyses[leg['fixture_id']][0]['home_team']} – {analyses[leg['fixture_id']][0]['away_team']} : "
+                     f"{selection_label(leg['key'], analyses[leg['fixture_id']][0])} ({leg['prob'] * 100:.0f} %)"
+                     for leg in combo["bench"]]
+            st.caption("Remplaçants possibles : " + " · ".join(bench))
+        estimated = sorted({leg["fixture_id"] for leg in combo["legs"]
+                            if leg["family"] != "resultat"
+                            and not (analyses[leg["fixture_id"]][1]["fit"] or {}).get("uses_goals")})
+        if uses_sportapi and estimated:
+            st.info("Sans les cotes de buts du match, ces chances sont déduites du seul 1N2, à environ 4 points près. "
+                    "Avec toutes les cotes bet365, le calcul reprend aussi le marché des buts.")
+            plural = "s" if len(estimated) > 1 else ""
+            if st.button(f"Charger toutes les cotes de ces matchs ({len(estimated)} requête{plural})"):
+                for fixture_id in estimated:
+                    try:
+                        client.event_odds(api_key, fixture_id)
+                    except ApiError as exc:
+                        st.error(str(exc))
+                st.rerun()
+        st.caption("Les matchs sont supposés indépendants. Une cote juste est celle d'un pari équitable : un "
+                   "bookmaker paie toujours un peu moins. Le plus probable n'est pas le plus rentable.")
+    st.markdown("---")
+
+    # SECTION 2 : TICKETS À AVANTAGE
+    st.subheader("💡 Section 2 : Tickets à avantage (notre modèle contre les cotes)")
     st.markdown("Sélections retenues sous filtre d'espérance E(V) > +4 % et probabilité ≥ 55 %, "
                 "mises au Kelly fractionnel plafonné.")
     if tickets:
         for column, ticket in zip(st.columns(len(tickets)), tickets):
             column.markdown(ticket_card_html(ticket), unsafe_allow_html=True)
     else:
-        st.warning("Aucun ticket combiné : moins de deux sélections franchissent le filtre aujourd'hui.")
+        st.warning("Aucun ticket à avantage : moins de deux sélections franchissent le filtre. Choisissez un "
+                   "championnat pour que notre modèle tiré du classement compare ses chances aux cotes.")
     st.markdown("---")
 
-    # SECTION 2 : TABLEAU DES MATCHS
-    st.subheader("📋 Section 2 : Tableau Synthétique des Matchs Analysés")
-    st.markdown("Probabilités 1/N/2, buts attendus λ et μ du modèle, et statut de rentabilité.")
+    # SECTION 3 : TABLEAU DES MATCHS ET DÉTAIL PAR PARI
+    st.subheader("📋 Section 3 : Matchs analysés")
+    st.markdown("Probabilités 1/N/2, buts attendus, et statut de rentabilité selon notre modèle.")
     rows = []
     for evaluation in evaluations:
         match, model, best = evaluation["match"], evaluation["model"], evaluation["best"]
-        markets = model["markets"] if model else None
+        analysis = analyses.get(match["fixture_id"], (None, None))[1]
+        scores = model or (analysis["full_time"] if analysis else None)
         if evaluation["status"] == "retenu":
             stake = format_fcfa(evaluation["stake"]) if evaluation["stake"] > 0 else "< 100 FCFA"
         else:
             stake = "—"
+        if scores:
+            m = scores["markets"]
+            suffix = "" if model else " (marché)"
+            probabilities = f"{m['home'] * 100:.1f}% | {m['draw'] * 100:.1f}% | {m['away'] * 100:.1f}%{suffix}"
+        else:
+            probabilities = "—"
         rows.append({
             "Match": f"{match['home_team']} vs {match['away_team']}",
-            "Probabilités 1/N/2": (f"{markets['home'] * 100:.1f}% | {markets['draw'] * 100:.1f}% | "
-                                   f"{markets['away'] * 100:.1f}%") if markets else "—",
-            "Buts attendus λ / μ": f"{model['lambda']:.2f} / {model['mu']:.2f}" if model else "—",
+            "Probabilités 1/N/2": probabilities,
+            "Buts attendus λ / μ": f"{scores['lambda']:.2f} / {scores['mu']:.2f}" if scores else "—",
             "Option recommandée": f"{best['label']} (@{best['odds']:.2f})" if best else "—",
             "Espérance E(V)": f"{best['ev'] * 100:+.1f}%" if best else "—",
             "Statut": STATUS_LABELS[evaluation["status"]],
@@ -1074,10 +2133,29 @@ def main() -> None:
             "Cotes": match.get("odds_source") or "indisponibles",
         })
     st.dataframe(pd.DataFrame(rows), hide_index=True)
+
+    if analyses:
+        names = {fixture_id: f"{m['home_team']} – {m['away_team']}" for fixture_id, (m, _) in analyses.items()}
+        chosen = st.selectbox("Chance de chaque pari pour le match", options=list(names), format_func=names.get)
+        match, analysis = analyses[chosen]
+        detail = [{
+            "Type": FAMILY_LABELS[s["family"]],
+            "Pari": selection_label(s["key"], match),
+            "Chance": f"{s['prob'] * 100:.0f} %",
+            "Cote juste": format_decimal(s["fair_odds"]),
+            "Cote bet365": format_decimal(s["odds"]) if s["odds"] is not None else "—",
+        } for s in analysis["selections"]]
+        st.dataframe(pd.DataFrame(detail), hide_index=True)
+        if analysis["source"] == "marche":
+            calibrated = (analysis["fit"] or {}).get("uses_goals")
+            st.caption("Selon toutes les cotes bet365 du match, marge retirée." if calibrated else
+                       "Selon les cotes 1N2, marge retirée ; les paris sur les buts sont estimés à environ 4 points près.")
+        else:
+            st.caption("Selon notre modèle : aucune cote 1N2 n'est publiée pour ce match.")
     st.markdown("---")
 
-    # SECTION 3 : GESTION DU RISQUE
-    st.subheader("📊 Section 3 : Dashboard de Gestion du Risque")
+    # SECTION 4 : GESTION DU RISQUE
+    st.subheader("📊 Section 4 : Dashboard de Gestion du Risque")
     playable = [t for t in tickets if t["playable"]]
     total_staked = sum(t["stake"] for t in playable)
     reserved = max(0.0, bankroll - total_staked)

@@ -1,0 +1,905 @@
+{
+ "hasNextPage": true,
+ "events": [
+  {
+   "id": 16939015,
+   "startTimestamp": 1792514700,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 267828,
+    "name": "Sabah FK"
+   },
+   "awayTeam": {
+    "id": 2673,
+    "name": "Borussia Dortmund"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938965,
+   "startTimestamp": 1792514700,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3052,
+    "name": "Fenerbahçe"
+   },
+   "awayTeam": {
+    "id": 2216,
+    "name": "SK Slavia Praha"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938793,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 1644,
+    "name": "Paris Saint-Germain"
+   },
+   "awayTeam": {
+    "id": 2817,
+    "name": "FC Barcelona"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938775,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 17,
+    "name": "Manchester City"
+   },
+   "awayTeam": {
+    "id": 3250,
+    "name": "AEK Athens"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938800,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 44,
+    "name": "Liverpool FC"
+   },
+   "awayTeam": {
+    "id": 2819,
+    "name": "Villarreal"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16939025,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2677,
+    "name": "VfB Stuttgart"
+   },
+   "awayTeam": {
+    "id": 2836,
+    "name": "Atlético Madrid"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938987,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2714,
+    "name": "SSC Napoli"
+   },
+   "awayTeam": {
+    "id": 656,
+    "name": "Bodø/Glimt"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938855,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3002,
+    "name": "FC Porto"
+   },
+   "awayTeam": {
+    "id": 2952,
+    "name": "PSV Eindhoven"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938875,
+   "startTimestamp": 1792522800,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2702,
+    "name": "AS Roma"
+   },
+   "awayTeam": {
+    "id": 2404,
+    "name": "ŠK Slovan Bratislava"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16939033,
+   "startTimestamp": 1792601100,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2704,
+    "name": "Como"
+   },
+   "awayTeam": {
+    "id": 35,
+    "name": "Manchester United"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938992,
+   "startTimestamp": 1792601100,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 1643,
+    "name": "Lille"
+   },
+   "awayTeam": {
+    "id": 3061,
+    "name": "Galatasaray"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938770,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2829,
+    "name": "Real Madrid"
+   },
+   "awayTeam": {
+    "id": 36360,
+    "name": "RB Leipzig"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938859,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2672,
+    "name": "FC Bayern München"
+   },
+   "awayTeam": {
+    "id": 42,
+    "name": "Arsenal"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938778,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2697,
+    "name": "Inter"
+   },
+   "awayTeam": {
+    "id": 3313,
+    "name": "Shakhtar Donetsk"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938853,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 40,
+    "name": "Aston Villa"
+   },
+   "awayTeam": {
+    "id": 1164,
+    "name": "Viking FK"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938870,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2816,
+    "name": "Real Betis"
+   },
+   "awayTeam": {
+    "id": 2959,
+    "name": "Feyenoord"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938889,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3001,
+    "name": "Sporting CP"
+   },
+   "awayTeam": {
+    "id": 2058,
+    "name": "LASK"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938843,
+   "startTimestamp": 1792609200,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2888,
+    "name": "Club Brugge KV"
+   },
+   "awayTeam": {
+    "id": 1648,
+    "name": "RC Lens"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 3
+   }
+  },
+  {
+   "id": 16938982,
+   "startTimestamp": 1793727900,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3061,
+    "name": "Galatasaray"
+   },
+   "awayTeam": {
+    "id": 2677,
+    "name": "VfB Stuttgart"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938916,
+   "startTimestamp": 1793727900,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3313,
+    "name": "Shakhtar Donetsk"
+   },
+   "awayTeam": {
+    "id": 3001,
+    "name": "Sporting CP"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938783,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2817,
+    "name": "FC Barcelona"
+   },
+   "awayTeam": {
+    "id": 40,
+    "name": "Aston Villa"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938878,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 35,
+    "name": "Manchester United"
+   },
+   "awayTeam": {
+    "id": 2702,
+    "name": "AS Roma"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938788,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2836,
+    "name": "Atlético Madrid"
+   },
+   "awayTeam": {
+    "id": 2672,
+    "name": "FC Bayern München"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938922,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2819,
+    "name": "Villarreal"
+   },
+   "awayTeam": {
+    "id": 1644,
+    "name": "Paris Saint-Germain"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938971,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2959,
+    "name": "Feyenoord"
+   },
+   "awayTeam": {
+    "id": 2697,
+    "name": "Inter"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938932,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 656,
+    "name": "Bodø/Glimt"
+   },
+   "awayTeam": {
+    "id": 1643,
+    "name": "Lille"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16939046,
+   "startTimestamp": 1793736000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2058,
+    "name": "LASK"
+   },
+   "awayTeam": {
+    "id": 2404,
+    "name": "ŠK Slovan Bratislava"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16939047,
+   "startTimestamp": 1793814300,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3250,
+    "name": "AEK Athens"
+   },
+   "awayTeam": {
+    "id": 2829,
+    "name": "Real Madrid"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938962,
+   "startTimestamp": 1793814300,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3052,
+    "name": "Fenerbahçe"
+   },
+   "awayTeam": {
+    "id": 44,
+    "name": "Liverpool FC"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  },
+  {
+   "id": 16938938,
+   "startTimestamp": 1793822400,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 36360,
+    "name": "RB Leipzig"
+   },
+   "awayTeam": {
+    "id": 17,
+    "name": "Manchester City"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League"
+    }
+   },
+   "roundInfo": {
+    "round": 4
+   }
+  }
+ ]
+}

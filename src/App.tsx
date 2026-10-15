@@ -1,14 +1,13 @@
 import React, { Suspense, lazy, useMemo } from "react";
 import { FootballTab } from "./components/FootballTab";
 import { AppFooter, AppHeader, BottomNav, TAB_IDS, type TabId } from "./components/layout/AppShell";
-import type { SimulatedPortfolio } from "./components/BankrollTab";
 import { useFootballSync } from "./hooks/useFootballSync";
 import { useFootballAnalysis } from "./hooks/useFootballAnalysis";
 import { useHashTab } from "./hooks/useHashTab";
 import { usePersistentNumber } from "./hooks/usePersistentNumber";
 import { useTheme } from "./hooks/useTheme";
 import { betLabel } from "./lib/labels";
-import { EXAMPLE_PORTFOLIO, type SimulatedBet } from "./utils/monteCarlo";
+import type { SimulatedBet } from "./utils/monteCarlo";
 
 // Onglets secondaires chargés à la demande : Recharts n'est téléchargé que pour la bankroll.
 const PMUCTab = lazy(() => import("./components/PMUCTab").then((m) => ({ default: m.PMUCTab })));
@@ -27,8 +26,8 @@ export default function App() {
   const sync = useFootballSync();
   const analysis = useFootballAnalysis(sync.matches, bankrollTotal, fractionalKellyC);
 
-  // Le risque simulé est celui des paris réellement conseillés ; à défaut, un exemple signalé comme tel.
-  const portfolio = useMemo<SimulatedPortfolio>(() => {
+  // Le risque simulé est uniquement celui des paris réellement conseillés.
+  const simulatedBets = useMemo<SimulatedBet[]>(() => {
     const bets: SimulatedBet[] = [];
     for (const evaluation of analysis.evaluations) {
       if (evaluation.status === "retenu" && evaluation.best && evaluation.stake > 0) {
@@ -50,12 +49,8 @@ export default function App() {
         });
       }
     }
-    if (bets.length > 0) return { bets, isExample: false };
-    return {
-      bets: EXAMPLE_PORTFOLIO.map((bet) => ({ ...bet, kellyStakePct: bet.kellyStakePct * (fractionalKellyC / 0.25) })),
-      isExample: true,
-    };
-  }, [analysis, fractionalKellyC]);
+    return bets;
+  }, [analysis]);
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
@@ -71,7 +66,7 @@ export default function App() {
         activeTab={tab}
         onSelectTab={selectTab}
         bankroll={bankrollTotal}
-        isLive={sync.sourceStatus.isLive}
+        connection={sync.connection}
         theme={theme}
         onToggleTheme={toggle}
       />
@@ -95,7 +90,8 @@ export default function App() {
               setBankrollTotal={setBankrollTotal}
               fractionalKellyC={fractionalKellyC}
               setFractionalKellyC={setFractionalKellyC}
-              portfolio={portfolio}
+              bets={simulatedBets}
+              onShowMatches={() => selectTab("football")}
             />
           )}
           {tab === "python" && <PythonTab />}

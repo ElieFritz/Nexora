@@ -1,6 +1,7 @@
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { Database, Eye, EyeOff, RefreshCw, Wifi } from "lucide-react";
 import type { FootballSyncState, SyncMode } from "../../hooks/useFootballSync";
+import { COMPETITIONS, isCompetitionKey } from "../../lib/competitions";
 import { Button, Callout, Card, Segmented, Switch, cx } from "../ui";
 
 const MODES = [
@@ -9,20 +10,41 @@ const MODES = [
   { value: "next" as SyncMode, label: "À venir" },
 ];
 
+const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const resetFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
 interface DataSourcePanelProps {
   sync: FootballSyncState;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** Source des données : un résumé d'une ligne, et les réglages API-Football à la demande. */
+/** Source des données réelles : un résumé d'une ligne, et la clé et les réglages à la demande. */
 export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelProps) {
   const [draftKey, setDraftKey] = useState(sync.apiKey);
   const [showKey, setShowKey] = useState(false);
   const keyId = useId();
   const panelId = useId();
-  const { sourceStatus, isSyncing, syncError, syncMode, autoRefresh, lastSyncTime, quota } = sync;
-  const live = sourceStatus.isLive;
+  const competitionId = useId();
+  const { sourceStatus, isSyncing, syncError, syncMode, competition, autoRefresh, canAutoRefresh, lastSyncTime, quota, quotaPeriod, dataFetchedAt, connection } = sync;
+  const featured = competition === "featured";
+  const connected = connection === "ready";
+  const needsKey = connection === "needs-key";
+
+  // Sans source connectée, les réglages restent ouverts : c'est la première étape.
+  useEffect(() => {
+    if (needsKey) onOpenChange(true);
+  }, [needsKey, onOpenChange]);
+
+  const remaining = quota ? Math.max(0, quota.limit_day - quota.current) : null;
+  const lowQuota = remaining !== null && quota !== null && remaining <= Math.max(5, quota.limit_day * 0.15);
+  const resetDate = quota?.resetAt ? new Date(quota.resetAt) : null;
+  const period =
+    quotaPeriod === "mois"
+      ? resetDate && !Number.isNaN(resetDate.getTime())
+        ? `jusqu'au ${resetFormat.format(resetDate)}`
+        : "ce mois-ci"
+      : "aujourd'hui";
 
   return (
     <Card className="p-4 sm:p-5" as="section">
@@ -31,45 +53,95 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
           <span
             className={cx(
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-              live ? "bg-good-soft text-good-text" : "bg-warn-soft text-warn-text",
+              connected ? "bg-good-soft text-good-text" : "bg-warn-soft text-warn-text",
             )}
           >
-            {live ? <Wifi className="h-[18px] w-[18px]" aria-hidden="true" /> : <Database className="h-[18px] w-[18px]" aria-hidden="true" />}
+            {connected ? <Wifi className="h-[18px] w-[18px]" aria-hidden="true" /> : <Database className="h-[18px] w-[18px]" aria-hidden="true" />}
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink">{live ? sourceStatus.source : "Mode démo"}</h2>
+            <h2 className="text-base font-semibold text-ink">
+              {connected ? sourceStatus.source : connection === "loading" || connection === "checking" ? "Connexion aux données..." : "Connectez vos données"}
+            </h2>
             <p className="text-sm text-ink-2">
-              {live
+              {connected
                 ? sourceStatus.message
-                : "Matchs et cotes d'exemple. Ici, le modèle reprend les cotes du marché : il ne trouve donc pas d'avantage, c'est normal."}
+                : needsKey
+                  ? "Ajoutez une clé API pour analyser les vrais matchs du jour avec leurs cotes réelles."
+                  : connection === "error"
+                    ? "Les données n'ont pas pu être chargées."
+                    : "Récupération des matchs et des cotes en cours."}
             </p>
-            {lastSyncTime && <p className="mt-0.5 text-xs text-ink-3">Mis à jour à {lastSyncTime}</p>}
+            {connected && (
+              <p className="mt-0.5 text-xs text-ink-3">
+                {lastSyncTime && `Synchronisé à ${lastSyncTime}`}
+                {dataFetchedAt && ` · cotes récupérées à ${timeFormat.format(new Date(dataFetchedAt))}`}
+              </p>
+            )}
           </div>
         </div>
         <Button
-          variant={live ? "secondary" : "primary"}
+          variant={connected ? "secondary" : "primary"}
           onClick={() => onOpenChange(!open)}
           ariaExpanded={open}
           ariaControls={panelId}
           className="w-full sm:w-auto"
         >
-          {open ? "Fermer" : live ? "Réglages des données" : "Connecter API-Football"}
+          {open ? "Fermer" : connected ? "Réglages des données" : "Ajouter une clé API"}
         </Button>
       </div>
+
+      {connection !== "needs-key" && (
+        <div className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          <label htmlFor={competitionId} className="text-sm font-medium text-ink">
+            Compétition
+          </label>
+          <select
+            id={competitionId}
+            value={competition}
+            disabled={isSyncing}
+            onChange={(e: { target: { value: string } }) => {
+              const next = e.target.value;
+              if (!isCompetitionKey(next)) return;
+              // Une compétition choisie s'ouvre sur sa prochaine journée, même dans plus de trois jours.
+              void sync.sync({ competition: next, mode: next !== "featured" && syncMode === "today" ? "next" : syncMode });
+            }}
+            className="h-11 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand disabled:opacity-60 sm:w-64"
+          >
+            {COMPETITIONS.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-ink-3">
+            {featured ? "Les matchs les plus suivis des trois prochains jours." : "La prochaine journée, même dans plus de trois jours."}
+          </span>
+        </div>
+      )}
+
+      {quota && remaining !== null && (
+        <div className={cx("mt-3 flex flex-wrap items-center gap-x-2 text-sm", lowQuota ? "text-warn-text" : "text-ink-2")}>
+          <strong className="font-semibold">
+            {remaining} requête{remaining > 1 ? "s" : ""} restante{remaining > 1 ? "s" : ""} {period}
+          </strong>{" "}
+          <span className="text-ink-3">sur {quota.limit_day} de votre abonnement.</span>
+          {lowQuota && <span>Synchronisez seulement quand c'est utile.</span>}
+        </div>
+      )}
 
       {syncError && (
         <div className="mt-4">
           <Callout tone="bad" role="alert" title="La synchronisation a échoué">
-            {syncError} Les derniers matchs chargés restent affichés.
+            {syncError}
           </Callout>
         </div>
       )}
 
       {open && (
-        <div id={panelId} className="mt-4 grid gap-5 border-t border-line pt-4 md:grid-cols-2">
+        <div id={panelId} className="mt-4 grid grid-cols-1 gap-5 border-t border-line pt-4 md:grid-cols-2">
           <div>
             <label htmlFor={keyId} className="text-sm font-medium text-ink">
-              Clé API-Football
+              Clé API
             </label>
             <div className="relative mt-1.5">
               <input
@@ -79,7 +151,7 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(e: { target: { value: string } }) => setDraftKey(e.target.value)}
-                placeholder="Collez votre clé RapidAPI ou API-Sports"
+                placeholder="Clé RapidAPI ou API-Sports"
                 className="h-11 w-full rounded-xl border border-line-strong bg-surface px-3 pr-12 font-mono text-sm text-ink outline-none placeholder:font-sans placeholder:text-ink-3 focus:border-brand"
               />
               <button
@@ -92,7 +164,7 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
               </button>
             </div>
             <p className="mt-1.5 text-xs text-ink-3">
-              Clé gratuite sur api-football.com ou RapidAPI. Elle reste enregistrée sur cet appareil.
+              Laissez vide si la clé est configurée sur le serveur (fichier .env). Une clé saisie ici reste sur cet appareil.
             </p>
             {draftKey && (
               <button
@@ -106,6 +178,16 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
                 Effacer la clé
               </button>
             )}
+            <div className="mt-3 rounded-xl bg-surface-2 p-3 text-xs text-ink-2">
+              <p className="font-medium text-ink">Sources prises en charge</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                <li>API-Football sur RapidAPI ou API-Sports : 100 requêtes par jour en gratuit, modèle le plus complet.</li>
+                <li>
+                  SportAPI sur RapidAPI : 50 requêtes par mois en gratuit, 2 à 3 par synchronisation, 1 de plus pour
+                  toutes les cotes d'un match.
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -118,11 +200,17 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
                 options={MODES}
                 className="mt-1.5"
               />
-              {syncMode === "live" && (
-                <p className="mt-1.5 text-xs text-ink-3">
-                  En direct, les matchs sont affichés sans conseil : l'analyse d'avant-match ne s'applique plus.
-                </p>
-              )}
+              <p className="mt-1.5 text-xs text-ink-3">
+                {syncMode === "live"
+                  ? "En direct, les matchs sont affichés sans conseil : l'analyse d'avant-match ne s'applique plus."
+                  : syncMode === "next"
+                    ? featured
+                      ? "Les matchs les plus importants des trois prochains jours."
+                      : "La prochaine journée de la compétition choisie."
+                    : featured
+                      ? "Les matchs les plus importants d'aujourd'hui."
+                      : "Les matchs de la compétition choisie qui ont lieu aujourd'hui."}
+              </p>
             </div>
             <Button
               variant="primary"
@@ -131,17 +219,19 @@ export function DataSourcePanel({ sync, open, onOpenChange }: DataSourcePanelPro
               onClick={() => void sync.sync({ apiKey: draftKey })}
               className="w-full"
             >
-              {isSyncing ? "Synchronisation..." : "Synchroniser maintenant"}
+              {isSyncing ? "Synchronisation..." : connected ? "Synchroniser maintenant" : "Connecter et synchroniser"}
             </Button>
-            <Switch
-              checked={autoRefresh}
-              onChange={sync.setAutoRefresh}
-              label="Actualiser automatiquement"
-              description="Nouvelle synchronisation toutes les 60 secondes."
-            />
-            {quota && (
+            {canAutoRefresh ? (
+              <Switch
+                checked={autoRefresh}
+                onChange={sync.setAutoRefresh}
+                label="Actualiser automatiquement"
+                description="Nouvelle synchronisation toutes les 60 secondes."
+              />
+            ) : (
               <p className="text-xs text-ink-3">
-                Quota API utilisé aujourd'hui : {quota.current} sur {quota.limit_day} requêtes.
+                Actualisation automatique désactivée avec SportAPI, pour préserver votre quota mensuel. Les réponses sont
+                gardées en cache plusieurs heures : synchroniser à nouveau ne coûte rien tant qu'elles sont fraîches.
               </p>
             )}
           </div>

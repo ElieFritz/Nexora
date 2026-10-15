@@ -29,7 +29,7 @@ export const TicketsSection = memo(function TicketsSection({ tickets, matchesByI
           Plusieurs paris recommandés sur un seul ticket : le gain possible monte, la chance de passer baisse.
         </p>
       </div>
-      <div className="grid items-start gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         {tickets.map((ticket) => (
           <TicketCard key={ticket.id} ticket={ticket} matchesById={matchesById} />
         ))}

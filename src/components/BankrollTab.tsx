@@ -1,24 +1,20 @@
 import React, { useMemo, useState } from "react";
-import { BookOpen, ChartColumn, ChartLine, Loader2, RotateCcw } from "lucide-react";
+import { BookOpen, ChartColumn, ChartLine, Loader2, RotateCcw, Wallet } from "lucide-react";
 import { confidenceHalfWidth, type SimulatedBet } from "../utils/monteCarlo";
 import { useMonteCarlo } from "../hooks/useMonteCarlo";
 import { formatFcfa, formatOdds, formatPct, formatSignedPct } from "../lib/format";
 import { BankrollSettings } from "./settings/BankrollSettings";
-import { Button, Callout, Card, CardHeader, Disclosure, PageHeader, Segmented, StatTile, ViewToggle, cx } from "./ui";
+import { Button, Card, CardHeader, Disclosure, EmptyState, PageHeader, Segmented, StatTile, ViewToggle, cx } from "./ui";
 import { FanChart, FanLegend, FanTable, Histogram, HistogramTable, buildFanData, buildHistogram } from "./bankroll/Charts";
-
-export interface SimulatedPortfolio {
-  bets: SimulatedBet[];
-  /** Vrai quand aucun pari n'est retenu : un portefeuille d'exemple est simulé. */
-  isExample: boolean;
-}
 
 interface BankrollTabProps {
   bankrollTotal: number;
   setBankrollTotal: (val: number) => void;
   fractionalKellyC: number;
   setFractionalKellyC: (val: number) => void;
-  portfolio: SimulatedPortfolio;
+  /** Paris réellement recommandés dans l'onglet Football, avec leurs mises. */
+  bets: SimulatedBet[];
+  onShowMatches: () => void;
 }
 
 const NUM_SIMULATIONS = 10000;
@@ -31,28 +27,8 @@ const HORIZONS = [
 
 /** Onglet Bankroll : que peut devenir mon capital si je rejoue des paris comme ceux d'aujourd'hui ? */
 export const BankrollTab: React.FC<BankrollTabProps> = ({
-  bankrollTotal, setBankrollTotal, fractionalKellyC, setFractionalKellyC, portfolio,
+  bankrollTotal, setBankrollTotal, fractionalKellyC, setFractionalKellyC, bets, onShowMatches,
 }: BankrollTabProps) => {
-  const [numSteps, setNumSteps] = useState(50);
-  const [seed, setSeed] = useState(1);
-  const [fanAsTable, setFanAsTable] = useState(false);
-  const [histAsTable, setHistAsTable] = useState(false);
-
-  // Simulation dans un Web Worker ; le rendu précédent reste affiché, atténué, pendant le calcul.
-  const { result, running } = useMonteCarlo({
-    bankroll: bankrollTotal,
-    bets: portfolio.bets,
-    numSimulations: NUM_SIMULATIONS,
-    numSteps,
-    seed,
-  });
-
-  const fanData = useMemo(() => (result ? buildFanData(result) : []), [result]);
-  const bins = useMemo(() => (result ? buildHistogram(result) : []), [result]);
-  const start = result ? result.percentileMedianPath[0] : bankrollTotal;
-  const steps = result ? result.percentileMedianPath.length - 1 : numSteps;
-  const change = (value: number) => (start > 0 ? value / start - 1 : 0);
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -67,6 +43,50 @@ export const BankrollTab: React.FC<BankrollTabProps> = ({
         setKellyC={setFractionalKellyC}
       />
 
+      {bets.length === 0 ? (
+        <EmptyState
+          icon={Wallet}
+          title="Aucun pari à simuler pour le moment"
+          action={
+            <Button variant="primary" onClick={onShowMatches}>
+              Voir les matchs du jour
+            </Button>
+          }
+        >
+          La simulation rejoue les paris recommandés dans l'onglet Football, avec leurs mises conseillées. Aucun pari
+          n'y est recommandé aujourd'hui : il n'y a donc rien à simuler.
+        </EmptyState>
+      ) : (
+        <Simulation bankrollTotal={bankrollTotal} bets={bets} />
+      )}
+    </div>
+  );
+};
+
+/** Simulation de Monte-Carlo des paris recommandés, montée seulement quand il y en a. */
+function Simulation({ bankrollTotal, bets }: { bankrollTotal: number; bets: SimulatedBet[] }) {
+  const [numSteps, setNumSteps] = useState(50);
+  const [seed, setSeed] = useState(1);
+  const [fanAsTable, setFanAsTable] = useState(false);
+  const [histAsTable, setHistAsTable] = useState(false);
+
+  // Simulation dans un Web Worker ; le rendu précédent reste affiché, atténué, pendant le calcul.
+  const { result, running } = useMonteCarlo({
+    bankroll: bankrollTotal,
+    bets,
+    numSimulations: NUM_SIMULATIONS,
+    numSteps,
+    seed,
+  });
+
+  const fanData = useMemo(() => (result ? buildFanData(result) : []), [result]);
+  const bins = useMemo(() => (result ? buildHistogram(result) : []), [result]);
+  const start = result ? result.percentileMedianPath[0] : bankrollTotal;
+  const steps = result ? result.percentileMedianPath.length - 1 : numSteps;
+  const change = (value: number) => (start > 0 ? value / start - 1 : 0);
+
+  return (
+    <>
       <Card className="p-4 sm:p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="md:w-[28rem]">
@@ -85,17 +105,12 @@ export const BankrollTab: React.FC<BankrollTabProps> = ({
         </div>
 
         <div className="mt-4 border-t border-line pt-4">
-          {portfolio.isExample ? (
-            <Callout tone="info" title="Portefeuille d'exemple">
-              Aucun pari n'est recommandé aujourd'hui dans l'onglet Football. La simulation utilise trois paris d'exemple.
-            </Callout>
-          ) : (
-            <p className="text-sm text-ink-2">
-              La simulation rejoue en boucle les {portfolio.bets.length} paris recommandés aujourd'hui, avec leurs mises conseillées.
-            </p>
-          )}
+          <p className="text-sm text-ink-2">
+            La simulation rejoue en boucle {bets.length > 1 ? `les ${bets.length} paris recommandés` : "le pari recommandé"}{" "}
+            aujourd'hui, avec {bets.length > 1 ? "leurs mises conseillées" : "sa mise conseillée"}.
+          </p>
           <ul className="mt-3 flex flex-wrap gap-1.5">
-            {portfolio.bets.map((bet, i) => (
+            {bets.map((bet, i) => (
               <li key={`${i}-${bet.name}`} className="rounded-lg bg-surface-2 px-2.5 py-1 text-xs text-ink-2">
                 <span className="font-medium text-ink">{bet.name}</span> · {formatPct(bet.prob, 0)} de chances · cote{" "}
                 {formatOdds(bet.odds)} · mise {formatPct(bet.kellyStakePct / 100)}
@@ -112,7 +127,7 @@ export const BankrollTab: React.FC<BankrollTabProps> = ({
         </div>
       ) : (
         <div className={cx("space-y-6 transition-opacity", running && "opacity-60")}>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <Card className="flex flex-col justify-between p-5">
               <div>
                 <p className="text-sm text-ink-2">Capital après {steps} paris, scénario médian</p>
@@ -209,6 +224,6 @@ export const BankrollTab: React.FC<BankrollTabProps> = ({
           </Card>
         </div>
       )}
-    </div>
+    </>
   );
-};
+}

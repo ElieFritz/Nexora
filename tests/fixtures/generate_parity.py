@@ -5,9 +5,15 @@ Génère les vecteurs de référence partagés par les tests Python et TypeScrip
   (grille 120×120, factorielles par lgamma, aucune optimisation).
 - parity_betting.json : règles, décisions par match et tickets produits par app.py.
 - parity_fit.json : championnat synthétique et paramètres Dixon-Coles ajustés par app.py.
+- parity_standings.json : classement synthétique, forces et buts attendus du modèle de
+  Poisson sur le classement (données SportAPI) calculés par app.py.
+- parity_market.json : cotes bet365 réelles (fixtures sportapi), lecture des marchés,
+  probabilités de Shin, buts attendus déduits des cotes, chance de chaque pari et
+  combinés les plus probables, calculés par app.py.
 
 À relancer uniquement après un changement volontaire de spécification :
-    python tests/fixtures/generate_parity.py
+    python tests/fixtures/generate_parity.py           # tous les fichiers
+    python tests/fixtures/generate_parity.py market    # seulement parity_market.json
 """
 
 import json
@@ -182,8 +188,101 @@ def main():
             "converged": fit["converged"], "predictions": predictions,
         },
     }, separators=(",", ":")), encoding="utf-8")
+
+    # 5. Modèle de Poisson sur le classement (tirages après ceux des sections précédentes,
+    #    qui restent donc inchangées)
+    standing_rows = []
+    for i in range(18):
+        played = int(rng.integers(0, 35))
+        standing_rows.append({
+            "teamId": f"T{i:02d}", "matches": played,
+            "goalsFor": int(rng.poisson(1.35 * played)), "goalsAgainst": int(rng.poisson(1.35 * played)),
+        })
+    ratings = app.ratings_from_standings(standing_rows)
+    standing_predictions = []
+    for h in range(0, 18, 2):
+        for a in range(1, 18, 3):
+            if h == a:
+                continue
+            home, away = f"T{h:02d}", f"T{a:02d}"
+            standing_predictions.append({"home": home, "away": away,
+                                         "rates": app.predict_from_standings(ratings, home, away)})
+    (OUT / "parity_standings.json").write_text(json.dumps({
+        "rows": standing_rows,
+        "ratings": {
+            "goalsPerTeamMatch": ratings["goals_per_team_match"],
+            "homeAdvantage": ratings["home_advantage"],
+            "teams": {team: {"attack": v["attack"], "defence": v["defence"]} for team, v in ratings["teams"].items()},
+        },
+        "predictions": standing_predictions,
+    }, separators=(",", ":")), encoding="utf-8")
+    market_vectors()
     print("vecteurs de parité écrits dans", OUT)
 
 
+def market_vectors():
+    """Modèle du marché sur de vraies cotes bet365 : aucune donnée tirée au hasard."""
+    sportapi = OUT / "sportapi"
+    events = json.loads((sportapi / "event-odds-ucl-2026-10-20.json").read_text(encoding="utf-8"))
+    bulk = json.loads((sportapi / "odds-2026-10-13.json").read_text(encoding="utf-8"))["odds"]
+
+    parsed = {event_id: app.parse_event_odds(body) for event_id, body in sorted(events.items())}
+    cases = []
+    for event_id, odds in parsed.items():
+        cases.append({"id": f"{event_id}-1n2", "odds": {k: odds[k] for k in ("1", "N", "2")}})
+        cases.append({"id": f"{event_id}-complet", "odds": odds})
+    for event_id, entry in sorted(bulk.items()):
+        triple = {c["name"]: app.fractional_to_decimal(c["fractionalValue"]) for c in entry["choices"]}
+        cases.append({"id": f"{event_id}-13oct", "odds": {"1": triple["1"], "N": triple["X"], "2": triple["2"]}})
+
+    shin_inputs = [[1.25, 6.5, 11.0], [1.9, 1.9], [2.0, 2.0], [1.01, 21.0, 41.0], [3.1, 3.3, 2.4]]
+    shin = [{"odds": o, "probs": app.shin_probabilities(o)} for o in shin_inputs]
+
+    analyses = []
+    for case in cases:
+        match = {"fixture_id": len(analyses) + 1, "home_team": "Domicile", "away_team": "Extérieur", "status": "NS",
+                 "extra_odds": case["odds"]}
+        analysis = app.analyze_markets(match, None)
+        targets = app.market_targets(case["odds"])
+        analyses.append({
+            "id": case["id"], "fixtureId": match["fixture_id"], "odds": case["odds"],
+            "targets": targets,
+            "fit": {k: analysis["fit"][k] for k in ("lambda", "mu", "rho", "error")} if analysis["fit"] else None,
+            "probs": {s["key"]: s["prob"] for s in analysis["selections"]},
+            "selections": analysis["selections"],
+        })
+
+    candidates = [{"fixture_id": a["fixtureId"], "selections": a["selections"]} for a in analyses]
+    option_sets = [
+        {"legs": 3, "minOdds": 1.3, "families": app.SELECTION_FAMILIES},
+        {"legs": 4, "minOdds": 1.2, "families": ["buts"]},
+        {"legs": 2, "minOdds": 1.5, "families": ["resultat", "mi_temps"]},
+        {"legs": 6, "minOdds": 1.8, "families": app.SELECTION_FAMILIES},
+        {"legs": 5, "minOdds": 1.25, "families": ["resultat", "deux_marquent"]},
+    ]
+    combos = []
+    for options in option_sets:
+        combo = app.most_probable_combo(candidates, options["legs"], options["minOdds"], options["families"])
+        combos.append({
+            "options": options,
+            "expected": None if combo is None else {
+                "legs": [[leg["fixture_id"], leg["key"]] for leg in combo["legs"]],
+                "jointProb": combo["joint_prob"], "odds": combo["odds"],
+                "bench": [[leg["fixture_id"], leg["key"]] for leg in combo["bench"]],
+            },
+        })
+
+    (OUT / "parity_market.json").write_text(json.dumps({
+        "rho": app.MARKET_RHO, "firstHalfShare": app.FIRST_HALF_SHARE,
+        "parsedEvents": parsed, "shin": shin,
+        "analyses": [{k: v for k, v in a.items() if k != "selections"} for a in analyses],
+        "combos": combos,
+    }, separators=(",", ":")), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["market"]:
+        market_vectors()
+        print("parity_market.json écrit dans", OUT)
+    else:
+        main()

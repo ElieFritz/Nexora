@@ -9,16 +9,6 @@ export interface SimulatedBet {
   kellyStakePct: number;
 }
 
-/**
- * Portefeuille d'exemple, utilisé seulement quand aucun pari n'est retenu.
- * Mises calibrées pour un coefficient Kelly c = 0,25.
- */
-export const EXAMPLE_PORTFOLIO: SimulatedBet[] = [
-  { name: "Exemple A (simple 1N2)", prob: 0.72, odds: 1.5, kellyStakePct: 3.8 },
-  { name: "Exemple B (simple Over)", prob: 0.78, odds: 1.38, kellyStakePct: 5.2 },
-  { name: "Exemple C (simple prudent)", prob: 0.7, odds: 1.62, kellyStakePct: 3.2 },
-];
-
 const SAMPLE_PATHS = 25;
 const NUM_BINS = 18;
 
@@ -30,6 +20,8 @@ const NUM_BINS = 18;
  * chaque pas est disponible immédiatement, ses percentiles sont extraits par sélection
  * rapide en O(S), puis la mémoire est réutilisée. Coût O(T·S) et mémoire O(S), contre
  * O(T·S·log S) et O(T·S) auparavant.
+ *
+ * Sans aucun pari, le capital ne bouge pas : aucun portefeuille fictif n'est simulé.
  */
 export function runMonteCarlo(
   initialBankroll: number,
@@ -39,9 +31,9 @@ export function runMonteCarlo(
   seed = 1,
 ): MonteCarloSummary {
   const S = Math.max(1, Math.floor(numSimulations));
-  const T = Math.max(0, Math.floor(numSteps));
-  const portfolio = bets.length > 0 ? bets : EXAMPLE_PORTFOLIO;
+  const portfolio = bets;
   const m = portfolio.length;
+  const T = m > 0 ? Math.max(0, Math.floor(numSteps)) : 0;
   const winFactor = new Float64Array(m);
   const lossFactor = new Float64Array(m);
   const winProb = new Float64Array(m);

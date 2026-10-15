@@ -2,17 +2,22 @@ import React, { useState } from "react";
 import { Check, Copy, Download, Terminal } from "lucide-react";
 import { Card, CardHeader, PageHeader, cx } from "./ui";
 
-const STEPS = [
+const STEPS: Array<{ title: string; code: string; note?: string }> = [
   { title: "Installer les dépendances", code: "pip install -r requirements.txt" },
+  {
+    title: "Ajouter votre clé API",
+    code: "RAPIDAPI_KEY=votre_clé",
+    note: "Dans un fichier .env placé à côté d'app.py, ou collez la clé dans la barre latérale de l'application. Sans clé, aucune donnée n'est affichée.",
+  },
   { title: "Démarrer l'application", code: "streamlit run app.py" },
 ];
 
-/** Version Python : télécharger deux fichiers et lancer l'application en deux commandes. */
+/** Version Python : télécharger deux fichiers, ajouter la clé API et lancer l'application. */
 export const PythonTab: React.FC = () => (
   <div className="space-y-6">
     <PageHeader
       title="Version Python"
-      subtitle="L'analyse football dans un seul fichier, à lancer sur votre ordinateur avec Streamlit. Mêmes calculs que cette application web."
+      subtitle="L'analyse football dans un seul fichier, à lancer sur votre ordinateur avec Streamlit. Mêmes données réelles et mêmes calculs que cette application web."
     />
 
     <Card className="p-4 sm:p-5">
@@ -48,12 +53,13 @@ export const PythonTab: React.FC = () => (
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-ink">{step.title}</p>
               <CodeLine code={step.code} />
+              {step.note && <p className="mt-1.5 text-xs text-ink-3">{step.note}</p>}
             </div>
           </li>
         ))}
         <li className="flex gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-text">
-            3
+            {STEPS.length + 1}
           </span>
           <p className="pt-1 text-sm text-ink-2">
             Streamlit ouvre l'application dans votre navigateur, à l'adresse <span className="font-mono text-ink">http://localhost:8501</span>.

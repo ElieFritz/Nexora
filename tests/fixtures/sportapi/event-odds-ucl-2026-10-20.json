@@ -1,0 +1,1592 @@
+{
+ "16938775": {
+  "eventId": 16938775,
+  "markets": [
+   {
+    "marketId": 1,
+    "marketName": "Full time",
+    "marketGroup": "1X2",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "1/25"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "12/1"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "33/1"
+     }
+    ]
+   },
+   {
+    "marketId": 2,
+    "marketName": "Double chance",
+    "marketGroup": "Double chance",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1X",
+      "fractionalValue": "1/200"
+     },
+     {
+      "name": "X2",
+      "fractionalValue": "12/1"
+     },
+     {
+      "name": "12",
+      "fractionalValue": "1/25"
+     }
+    ]
+   },
+   {
+    "marketId": 3,
+    "marketName": "1st half",
+    "marketGroup": "1X2",
+    "marketPeriod": "1st half",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "2/7"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "3/1"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "20/1"
+     }
+    ]
+   },
+   {
+    "marketId": 4,
+    "marketName": "Draw no bet",
+    "marketGroup": "Draw no bet",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "1/100"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "25/1"
+     }
+    ]
+   },
+   {
+    "marketId": 5,
+    "marketName": "Both teams to score",
+    "marketGroup": "Both teams to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Yes",
+      "fractionalValue": "13/8"
+     },
+     {
+      "name": "No",
+      "fractionalValue": "4/9"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "0.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/150"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "28/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "1.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/12"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "7/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "2.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "2/7"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "11/4"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "3.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "8/11"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "11/10"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "4.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "13/8"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/2"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "5.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "10/3"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "2/9"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "6.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "7/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/12"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "7.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "14/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/33"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "8.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "25/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/100"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "9.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "50/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/500"
+     }
+    ]
+   },
+   {
+    "marketId": 17,
+    "marketName": "Asian handicap",
+    "marketGroup": "Asian Handicap",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "(-3) Manchester City",
+      "fractionalValue": "1/1"
+     },
+     {
+      "name": "(3) AEK Athens",
+      "fractionalValue": "17/20"
+     }
+    ]
+   },
+   {
+    "marketId": 6,
+    "marketName": "First team to score",
+    "marketGroup": "First team to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Manchester City",
+      "fractionalValue": "1/7"
+     },
+     {
+      "name": "No goal",
+      "fractionalValue": "28/1"
+     },
+     {
+      "name": "AEK Athens",
+      "fractionalValue": "9/2"
+     }
+    ]
+   }
+  ]
+ },
+ "16938793": {
+  "eventId": 16938793,
+  "markets": [
+   {
+    "marketId": 1,
+    "marketName": "Full time",
+    "marketGroup": "1X2",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "7/5"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "3/1"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "3/2"
+     }
+    ]
+   },
+   {
+    "marketId": 2,
+    "marketName": "Double chance",
+    "marketGroup": "Double chance",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1X",
+      "fractionalValue": "1/2"
+     },
+     {
+      "name": "X2",
+      "fractionalValue": "8/15"
+     },
+     {
+      "name": "12",
+      "fractionalValue": "2/9"
+     }
+    ]
+   },
+   {
+    "marketId": 3,
+    "marketName": "1st half",
+    "marketGroup": "1X2",
+    "marketPeriod": "1st half",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "X",
+      "fractionalValue": "7/4"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "7/4"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "15/8"
+     }
+    ]
+   },
+   {
+    "marketId": 4,
+    "marketName": "Draw no bet",
+    "marketGroup": "Draw no bet",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "5/6"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "5/6"
+     }
+    ]
+   },
+   {
+    "marketId": 5,
+    "marketName": "Both teams to score",
+    "marketGroup": "Both teams to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Yes",
+      "fractionalValue": "1/4"
+     },
+     {
+      "name": "No",
+      "fractionalValue": "11/4"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "0.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/200"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "33/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "1.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/14"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "8/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "2.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/4"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "3/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "3.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "4/6"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "6/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "4.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "6/4"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "8/15"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "5.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "3/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/4"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "6.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "6/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/10"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "7.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "12/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/25"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "8.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "22/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/80"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "9.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "40/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/250"
+     }
+    ]
+   },
+   {
+    "marketId": 17,
+    "marketName": "Asian handicap",
+    "marketGroup": "Asian Handicap",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "(0) Paris Saint-Germain",
+      "fractionalValue": "7/8"
+     },
+     {
+      "name": "(0) FC Barcelona",
+      "fractionalValue": "39/40"
+     }
+    ]
+   },
+   {
+    "marketId": 6,
+    "marketName": "First team to score",
+    "marketGroup": "First team to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "No goal",
+      "fractionalValue": "5/6"
+     },
+     {
+      "name": "No goal",
+      "fractionalValue": "33/1"
+     },
+     {
+      "name": "FC Barcelona",
+      "fractionalValue": "5/6"
+     }
+    ]
+   }
+  ]
+ },
+ "16938853": {
+  "eventId": 16938853,
+  "markets": [
+   {
+    "marketId": 1,
+    "marketName": "Full time",
+    "marketGroup": "1X2",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "11/50"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "5/1"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "12/1"
+     }
+    ]
+   },
+   {
+    "marketId": 2,
+    "marketName": "Double chance",
+    "marketGroup": "Double chance",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1X",
+      "fractionalValue": "1/25"
+     },
+     {
+      "name": "X2",
+      "fractionalValue": "3/1"
+     },
+     {
+      "name": "12",
+      "fractionalValue": "1/8"
+     }
+    ]
+   },
+   {
+    "marketId": 3,
+    "marketName": "1st half",
+    "marketGroup": "1X2",
+    "marketPeriod": "1st half",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "4/7"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "21/10"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "15/2"
+     }
+    ]
+   },
+   {
+    "marketId": 4,
+    "marketName": "Draw no bet",
+    "marketGroup": "Draw no bet",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "1/16"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "9/1"
+     }
+    ]
+   },
+   {
+    "marketId": 5,
+    "marketName": "Both teams to score",
+    "marketGroup": "Both teams to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Yes",
+      "fractionalValue": "3/4"
+     },
+     {
+      "name": "No",
+      "fractionalValue": "1/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "0.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/80"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "22/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "1.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/10"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "6/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "2.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "4/11"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "11/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "3.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "10/11"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "10/11"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "4.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "2/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "2/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "5.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "4/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/6"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "6.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "9/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/16"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "7.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "18/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/50"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "8.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "28/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/150"
+     }
+    ]
+   },
+   {
+    "marketId": 17,
+    "marketName": "Asian handicap",
+    "marketGroup": "Asian Handicap",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "(-2) Aston Villa",
+      "fractionalValue": "39/40"
+     },
+     {
+      "name": "(2) Viking FK",
+      "fractionalValue": "7/8"
+     }
+    ]
+   },
+   {
+    "marketId": 6,
+    "marketName": "First team to score",
+    "marketGroup": "First team to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Aston Villa",
+      "fractionalValue": "2/7"
+     },
+     {
+      "name": "No goal",
+      "fractionalValue": "22/1"
+     },
+     {
+      "name": "Viking FK",
+      "fractionalValue": "5/2"
+     }
+    ]
+   }
+  ]
+ },
+ "16938859": {
+  "eventId": 16938859,
+  "markets": [
+   {
+    "marketId": 1,
+    "marketName": "Full time",
+    "marketGroup": "1X2",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "23/20"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "5/2"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "11/5"
+     }
+    ]
+   },
+   {
+    "marketId": 2,
+    "marketName": "Double chance",
+    "marketGroup": "Double chance",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1X",
+      "fractionalValue": "4/11"
+     },
+     {
+      "name": "X2",
+      "fractionalValue": "4/6"
+     },
+     {
+      "name": "12",
+      "fractionalValue": "2/7"
+     }
+    ]
+   },
+   {
+    "marketId": 3,
+    "marketName": "1st half",
+    "marketGroup": "1X2",
+    "marketPeriod": "1st half",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "7/4"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "11/8"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "5/2"
+     }
+    ]
+   },
+   {
+    "marketId": 4,
+    "marketName": "Draw no bet",
+    "marketGroup": "Draw no bet",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "4/7"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "5/4"
+     }
+    ]
+   },
+   {
+    "marketId": 5,
+    "marketName": "Both teams to score",
+    "marketGroup": "Both teams to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Yes",
+      "fractionalValue": "8/15"
+     },
+     {
+      "name": "No",
+      "fractionalValue": "11/8"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "0.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/33"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "14/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "1.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/5"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "7/2"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "2.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "8/13"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "13/10"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "3.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "6/4"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "8/15"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "4.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "7/2"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "5.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "8/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/14"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "6.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "16/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/40"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "7.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "28/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/150"
+     }
+    ]
+   },
+   {
+    "marketId": 17,
+    "marketName": "Asian handicap",
+    "marketGroup": "Asian Handicap",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "(-0.25) FC Bayern München",
+      "fractionalValue": "9/10"
+     },
+     {
+      "name": "(0.25) Arsenal",
+      "fractionalValue": "19/20"
+     }
+    ]
+   },
+   {
+    "marketId": 6,
+    "marketName": "First team to score",
+    "marketGroup": "First team to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "FC Bayern München",
+      "fractionalValue": "8/11"
+     },
+     {
+      "name": "No goal",
+      "fractionalValue": "14/1"
+     },
+     {
+      "name": "Arsenal",
+      "fractionalValue": "11/10"
+     }
+    ]
+   }
+  ]
+ },
+ "16939033": {
+  "eventId": 16939033,
+  "markets": [
+   {
+    "marketId": 1,
+    "marketName": "Full time",
+    "marketGroup": "1X2",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "13/10"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "5/2"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "19/10"
+     }
+    ]
+   },
+   {
+    "marketId": 2,
+    "marketName": "Double chance",
+    "marketGroup": "Double chance",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1X",
+      "fractionalValue": "2/5"
+     },
+     {
+      "name": "X2",
+      "fractionalValue": "4/7"
+     },
+     {
+      "name": "12",
+      "fractionalValue": "2/7"
+     }
+    ]
+   },
+   {
+    "marketId": 3,
+    "marketName": "1st half",
+    "marketGroup": "1X2",
+    "marketPeriod": "1st half",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "15/8"
+     },
+     {
+      "name": "X",
+      "fractionalValue": "11/8"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "9/4"
+     }
+    ]
+   },
+   {
+    "marketId": 4,
+    "marketName": "Draw no bet",
+    "marketGroup": "Draw no bet",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "1",
+      "fractionalValue": "4/6"
+     },
+     {
+      "name": "2",
+      "fractionalValue": "11/10"
+     }
+    ]
+   },
+   {
+    "marketId": 5,
+    "marketName": "Both teams to score",
+    "marketGroup": "Both teams to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Yes",
+      "fractionalValue": "8/15"
+     },
+     {
+      "name": "No",
+      "fractionalValue": "11/8"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "0.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/33"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "14/1"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "1.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "1/5"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "7/2"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "2.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "4/6"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "6/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "3.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "13/8"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/2"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "4.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "7/2"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/5"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "5.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "8/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/14"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "6.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "18/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/50"
+     }
+    ]
+   },
+   {
+    "marketId": 9,
+    "marketName": "Match goals",
+    "marketGroup": "Match goals",
+    "marketPeriod": "Full-time",
+    "choiceGroup": "7.5",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Over",
+      "fractionalValue": "33/1"
+     },
+     {
+      "name": "Under",
+      "fractionalValue": "1/200"
+     }
+    ]
+   },
+   {
+    "marketId": 17,
+    "marketName": "Asian handicap",
+    "marketGroup": "Asian Handicap",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "(-0.25) Como",
+      "fractionalValue": "41/40"
+     },
+     {
+      "name": "(0.25) Manchester United",
+      "fractionalValue": "33/40"
+     }
+    ]
+   },
+   {
+    "marketId": 6,
+    "marketName": "First team to score",
+    "marketGroup": "First team to score",
+    "marketPeriod": "Full-time",
+    "isLive": false,
+    "suspended": false,
+    "choices": [
+     {
+      "name": "Como",
+      "fractionalValue": "4/5"
+     },
+     {
+      "name": "No goal",
+      "fractionalValue": "14/1"
+     },
+     {
+      "name": "Manchester United",
+      "fractionalValue": "21/20"
+     }
+    ]
+   }
+  ]
+ }
+}

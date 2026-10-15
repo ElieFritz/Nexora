@@ -30,6 +30,19 @@ export interface ScoreModel {
 }
 
 /**
+ * Paris proposés par le moteur, au-delà du 1N2 : double chance, nombre de buts,
+ * les deux équipes marquent, première mi-temps.
+ */
+export type SelectionKey =
+  | "1" | "N" | "2" | "1N" | "N2" | "12"
+  | "over05" | "over15" | "over25" | "over35" | "under15" | "under25" | "under35" | "under45"
+  | "bttsYes" | "bttsNo"
+  | "ht1" | "htN" | "ht2" | "htOver05" | "htOver15" | "htUnder15";
+
+/** Cotes réelles connues d'un match, par pari. */
+export type KnownOdds = Partial<Record<SelectionKey, number>>;
+
+/**
  * Rencontre prête pour l'analyse. Une cote à `null` signifie « indisponible chez le
  * bookmaker » : elle n'est jamais remplacée par une valeur inventée.
  */
@@ -60,6 +73,8 @@ export interface FootballMatch {
   oddsBtts: number | null;
   oddsHandicapMinus2: number | null;
   oddsSource: string | null;
+  /** Cotes réelles d'autres marchés (double chance, buts, mi-temps), quand le fournisseur les donne. */
+  extraOdds?: KnownOdds | null;
 }
 
 export interface HorseRunner {
@@ -67,9 +82,52 @@ export interface HorseRunner {
   num: number;
   nom: string;
   cote: number;
-  redKm: number; // secondes ou dixièmes (ex: 68.2 pour 1'08"2)
+  /** Réduction kilométrique en secondes (68.2 pour 1'08"2) ; 0 quand elle est inconnue. */
+  redKm: number;
   musique: string;
   jockey?: string;
+}
+
+/** Course du programme PMU, telle que renvoyée par /api/pmu/programme. */
+export interface PmuCourse {
+  num: number;
+  libelle: string;
+  discipline: string;
+  distance: number | null;
+  partants: number | null;
+  /** Heure de départ, ISO 8601 en UTC. */
+  heureDepart: string | null;
+  statut: string;
+  terminee: boolean;
+  /** Course support du Quinté+. */
+  quinte: boolean;
+  /**
+   * Arrivée officielle jusqu'à la 5e place, une fois la course courue : un groupe par
+   * place, plusieurs numéros dans un groupe en cas d'ex aequo.
+   */
+  arrivee: number[][] | null;
+}
+
+export interface PmuReunion {
+  num: number;
+  hippodrome: string;
+  /** Code pays sur trois lettres (FRA, GBR...). */
+  pays: string;
+  courses: PmuCourse[];
+}
+
+/** Partant d'une course, tel que renvoyé par /api/pmu/course. */
+export interface PmuRunner {
+  num: number;
+  nom: string;
+  /** Dernier rapport simple gagnant en direct, sinon le rapport de référence du matin. */
+  cote: number | null;
+  coteType: "direct" | "reference" | null;
+  musique: string;
+  driver: string;
+  courses: number | null;
+  victoires: number | null;
+  places: number | null;
 }
 
 export interface PMUCCombination {

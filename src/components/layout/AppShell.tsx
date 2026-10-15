@@ -1,6 +1,7 @@
 import React from "react";
 import { FileCode, Goal, Moon, Sun, Trophy, Wallet } from "lucide-react";
 import type { Theme } from "../../hooks/useTheme";
+import type { ConnectionState } from "../../hooks/useFootballSync";
 import { formatFcfa } from "../../lib/format";
 import { cx } from "../ui";
 
@@ -18,12 +19,21 @@ interface HeaderProps {
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
   bankroll: number;
-  isLive: boolean;
+  connection: ConnectionState;
   theme: Theme;
   onToggleTheme: () => void;
 }
 
-export function AppHeader({ activeTab, onSelectTab, bankroll, isLive, theme, onToggleTheme }: HeaderProps) {
+const CONNECTION_CHIP: Record<ConnectionState, { label: string; chip: string; dot: string }> = {
+  ready: { label: "Données réelles", chip: "bg-good-soft text-good-text", dot: "bg-good-text" },
+  checking: { label: "Connexion...", chip: "bg-surface-2 text-ink-2", dot: "bg-ink-3" },
+  loading: { label: "Connexion...", chip: "bg-surface-2 text-ink-2", dot: "bg-ink-3" },
+  "needs-key": { label: "Clé API requise", chip: "bg-warn-soft text-warn-text", dot: "bg-warn-text" },
+  error: { label: "Données indisponibles", chip: "bg-bad-soft text-bad-text", dot: "bg-bad-text" },
+};
+
+export function AppHeader({ activeTab, onSelectTab, bankroll, connection, theme, onToggleTheme }: HeaderProps) {
+  const chip = CONNECTION_CHIP[connection];
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -44,13 +54,12 @@ export function AppHeader({ activeTab, onSelectTab, bankroll, isLive, theme, onT
 
         <div className="flex items-center gap-2">
           <span
-            className={cx(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-              isLive ? "bg-good-soft text-good-text" : "bg-warn-soft text-warn-text",
-            )}
+            role="status"
+            className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium", chip.chip)}
           >
-            <span className={cx("h-2 w-2 rounded-full", isLive ? "bg-good-text" : "bg-warn-text")} aria-hidden="true" />
-            {isLive ? "Données réelles" : "Démo"}
+            <span className={cx("h-2 w-2 rounded-full", chip.dot)} aria-hidden="true" />
+            <span className="sr-only">Football : </span>
+            {chip.label}
           </span>
           <span className="hidden rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-2 sm:inline-flex">
             Capital&nbsp;<strong className="font-semibold text-ink">{formatFcfa(bankroll)}</strong>

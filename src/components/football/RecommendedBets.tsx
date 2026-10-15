@@ -1,20 +1,21 @@
 import React, { memo } from "react";
 import { CircleCheck, Target } from "lucide-react";
 import type { MatchEvaluation } from "../../utils/betting";
+import type { CompetitionKey } from "../../lib/competitions";
 import { betLabel, marketName } from "../../lib/labels";
 import { formatFcfa, formatKickoff, formatOdds, formatPct, formatSignedPct, impliedProbability } from "../../lib/format";
-import { Badge, Button, Card, EmptyState } from "../ui";
+import { Badge, Card, EmptyState } from "../ui";
 
 interface RecommendedBetsProps {
   evaluations: MatchEvaluation[];
-  isLive: boolean;
-  onConnect: () => void;
+  competition: CompetitionKey;
 }
 
-export const RecommendedBets = memo(function RecommendedBets({ evaluations, isLive, onConnect }: RecommendedBetsProps) {
+export const RecommendedBets = memo(function RecommendedBets({ evaluations, competition }: RecommendedBetsProps) {
   const recommended = evaluations
     .filter((e) => e.status === "retenu" && e.best)
     .sort((a, b) => (b.best?.ev ?? 0) - (a.best?.ev ?? 0));
+  const comparable = evaluations.filter((e) => e.model && e.options.length > 0).length;
 
   return (
     <section aria-labelledby="recommended-title" className="space-y-3">
@@ -26,17 +27,15 @@ export const RecommendedBets = memo(function RecommendedBets({ evaluations, isLi
       </div>
 
       {recommended.length === 0 ? (
-        <EmptyState
-          icon={Target}
-          title="Aucun pari recommandé pour le moment"
-          action={!isLive ? <Button variant="primary" onClick={onConnect}>Connecter API-Football</Button> : undefined}
-        >
-          {isLive
-            ? "Aucun pari ne dépasse le seuil d'avantage aujourd'hui. C'est fréquent : le modèle ne conseille que les écarts nets avec le marché."
-            : "En mode démo, le modèle reprend les cotes du marché : il ne peut donc pas trouver d'avantage. Connectez API-Football pour analyser les vrais matchs du jour."}
+        <EmptyState icon={Target} title="Aucun pari recommandé pour le moment">
+          {comparable > 0
+            ? "Aucun pari ne dépasse le seuil d'avantage. C'est fréquent : le modèle ne conseille que les écarts nets avec le marché."
+            : competition === "featured"
+              ? "Un avantage se mesure en comparant notre modèle, tiré du classement, aux cotes. Choisissez un championnat comme la Premier League ou la Liga pour le calculer ; le combiné ci-dessus reste disponible pour tous les matchs."
+              : "Notre modèle tiré du classement ne s'applique pas encore : il faut au moins six journées jouées. Le combiné ci-dessus reste disponible pour tous les matchs."}
         </EmptyState>
       ) : (
-        <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           {recommended.map((e) => (
             <RecommendationCard key={e.match.fixtureId} evaluation={e} />
           ))}

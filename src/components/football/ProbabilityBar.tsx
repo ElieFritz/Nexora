@@ -7,6 +7,8 @@ interface ProbabilityBarProps {
   away: number;
   homeTeam: string;
   awayTeam: string;
+  /** « model » : estimation du modèle ; « market » : déduite des cotes, marge retirée. */
+  source?: "model" | "market";
 }
 
 /**
@@ -14,7 +16,8 @@ interface ProbabilityBarProps {
  * extérieur en orange, séparés par un espace de 2 px. Les valeurs sont toujours écrites
  * à côté, en couleur de texte : l'identité ne repose jamais sur la couleur seule.
  */
-export function ProbabilityBar({ home, draw, away, homeTeam, awayTeam }: ProbabilityBarProps) {
+export function ProbabilityBar({ home, draw, away, homeTeam, awayTeam, source = "model" }: ProbabilityBarProps) {
+  const prefix = source === "market" ? "Chances selon les cotes du marché" : "Chances estimées";
   const items = [
     { key: "home", label: homeTeam, value: home, swatch: "bg-series-1" },
     { key: "draw", label: "Match nul", value: draw, swatch: "bg-neutral-mark" },
@@ -25,7 +28,7 @@ export function ProbabilityBar({ home, draw, away, homeTeam, awayTeam }: Probabi
       <div
         className="flex h-2.5 w-full gap-0.5"
         role="img"
-        aria-label={`Chances estimées : ${homeTeam} ${formatPct(home, 0)}, match nul ${formatPct(draw, 0)}, ${awayTeam} ${formatPct(away, 0)}`}
+        aria-label={`${prefix} : ${homeTeam} ${formatPct(home, 0)}, match nul ${formatPct(draw, 0)}, ${awayTeam} ${formatPct(away, 0)}`}
       >
         {items.map((item, i) => (
           <div

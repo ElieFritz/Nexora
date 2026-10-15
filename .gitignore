@@ -7,6 +7,9 @@ coverage/
 .env*
 !.env.example
 
+# Réponses d'API mises en cache (SportAPI : 50 requêtes par mois)
+.cache/
+
 # Python
 __pycache__/
 *.py[cod]

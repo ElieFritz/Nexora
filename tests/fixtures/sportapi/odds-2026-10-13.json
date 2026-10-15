@@ -1,0 +1,259 @@
+{
+ "odds": {
+  "15432419": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "29/10"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "29/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "4/6"
+    }
+   ]
+  },
+  "15432420": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "21/20"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "11/4"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "15/8"
+    }
+   ]
+  },
+  "16363626": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "3/5"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "27/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "15/4"
+    }
+   ]
+  },
+  "16363631": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "7/2"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "27/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "8/13"
+    }
+   ]
+  },
+  "16652030": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "12/5"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "21/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "1/1"
+    }
+   ]
+  },
+  "16652032": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "11/4"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "9/4"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "17/20"
+    }
+   ]
+  },
+  "16938777": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "11/50"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "21/4"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "10/1"
+    }
+   ]
+  },
+  "16938789": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "17/20"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "14/5"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "29/10"
+    }
+   ]
+  },
+  "16938807": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "1/5"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "6/1"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "11/1"
+    }
+   ]
+  },
+  "16938924": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "1/1"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "27/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "12/5"
+    }
+   ]
+  },
+  "16938939": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "53/100"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "15/4"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "4/1"
+    }
+   ]
+  },
+  "16938979": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "8/1"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "6/1"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "1/4"
+    }
+   ]
+  },
+  "16939003": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "8/5"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "27/10"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "31/20"
+    }
+   ]
+  },
+  "16939017": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "3/1"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "14/5"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "17/20"
+    }
+   ]
+  },
+  "16939021": {
+   "marketName": "Full time",
+   "choices": [
+    {
+     "name": "1",
+     "fractionalValue": "12/1"
+    },
+    {
+     "name": "X",
+     "fractionalValue": "10/1"
+    },
+    {
+     "name": "2",
+     "fractionalValue": "13/100"
+    }
+   ]
+  }
+ }
+}

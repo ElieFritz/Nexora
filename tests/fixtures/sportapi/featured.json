@@ -1,0 +1,628 @@
+{
+ "featuredEvents": [
+  {
+   "id": 16939003,
+   "startTimestamp": 1791909900,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 1648,
+    "name": "RC Lens"
+   },
+   "awayTeam": {
+    "id": 3001,
+    "name": "Sporting CP"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16939017,
+   "startTimestamp": 1791909900,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 267828,
+    "name": "Sabah FK"
+   },
+   "awayTeam": {
+    "id": 2216,
+    "name": "SK Slavia Praha"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938979,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 3061,
+    "name": "Galatasaray"
+   },
+   "awayTeam": {
+    "id": 2817,
+    "name": "FC Barcelona"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938789,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2836,
+    "name": "Atlético Madrid"
+   },
+   "awayTeam": {
+    "id": 35,
+    "name": "Manchester United"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938807,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 42,
+    "name": "Arsenal"
+   },
+   "awayTeam": {
+    "id": 1643,
+    "name": "Lille"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16939021,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 1164,
+    "name": "Viking FK"
+   },
+   "awayTeam": {
+    "id": 2672,
+    "name": "FC Bayern München"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938777,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2697,
+    "name": "Inter"
+   },
+   "awayTeam": {
+    "id": 2888,
+    "name": "Club Brugge KV"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938924,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2819,
+    "name": "Villarreal"
+   },
+   "awayTeam": {
+    "id": 2714,
+    "name": "SSC Napoli"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938939,
+   "startTimestamp": 1791918000,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 36360,
+    "name": "RB Leipzig"
+   },
+   "awayTeam": {
+    "id": 2952,
+    "name": "PSV Eindhoven"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938772,
+   "startTimestamp": 1792004400,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 17,
+    "name": "Manchester City"
+   },
+   "awayTeam": {
+    "id": 1644,
+    "name": "Paris Saint-Germain"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16363631,
+   "startTimestamp": 1791903600,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 38100,
+    "name": "Serbia"
+   },
+   "awayTeam": {
+    "id": 21802,
+    "name": "Finland"
+   },
+   "tournament": {
+    "name": "FIFA World Cup, Women, Quali., UEFA, Playoffs",
+    "priority": 0,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 780,
+     "name": "World Championship Women Qual.",
+     "userCount": 7347
+    }
+   },
+   "roundInfo": {
+    "round": 1,
+    "name": "Round 1",
+    "slug": "round-1"
+   }
+  },
+  {
+   "id": 16363626,
+   "startTimestamp": 1791903600,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 37373,
+    "name": "Slovenia"
+   },
+   "awayTeam": {
+    "id": 38104,
+    "name": "Türkiye"
+   },
+   "tournament": {
+    "name": "FIFA World Cup, Women, Quali., UEFA, Playoffs",
+    "priority": 0,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 780,
+     "name": "World Championship Women Qual.",
+     "userCount": 7347
+    }
+   },
+   "roundInfo": {
+    "round": 1,
+    "name": "Round 1",
+    "slug": "round-1"
+   }
+  },
+  {
+   "id": 16938872,
+   "startTimestamp": 1792004400,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2702,
+    "name": "AS Roma"
+   },
+   "awayTeam": {
+    "id": 2829,
+    "name": "Real Madrid"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 15432420,
+   "startTimestamp": 1791903600,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 197994,
+    "name": "Harju Jalgpallikool"
+   },
+   "awayTeam": {
+    "id": 37572,
+    "name": "FC Nõmme United"
+   },
+   "tournament": {
+    "name": "Premium Liiga",
+    "priority": 0,
+    "category": {
+     "name": "Estonia"
+    },
+    "uniqueTournament": {
+     "id": 178,
+     "name": "Premium Liiga",
+     "userCount": 5682
+    }
+   },
+   "roundInfo": {
+    "round": 31
+   }
+  },
+  {
+   "id": 15432419,
+   "startTimestamp": 1791903600,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 247090,
+    "name": "Pärnu JK Vaprus"
+   },
+   "awayTeam": {
+    "id": 8091,
+    "name": "Nõmme Kalju"
+   },
+   "tournament": {
+    "name": "Premium Liiga",
+    "priority": 0,
+    "category": {
+     "name": "Estonia"
+    },
+    "uniqueTournament": {
+     "id": 178,
+     "name": "Premium Liiga",
+     "userCount": 5682
+    }
+   },
+   "roundInfo": {
+    "round": 31
+   }
+  },
+  {
+   "id": 16652032,
+   "startTimestamp": 1791904500,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 306937,
+    "name": "Al Bukayriyah"
+   },
+   "awayTeam": {
+    "id": 274374,
+    "name": "Al Zulfi"
+   },
+   "tournament": {
+    "name": "Division 1",
+    "priority": 0,
+    "category": {
+     "name": "Saudi Arabia"
+    },
+    "uniqueTournament": {
+     "id": 2120,
+     "name": "First Division League",
+     "userCount": 7537
+    }
+   },
+   "roundInfo": {
+    "round": 7
+   }
+  },
+  {
+   "id": 16939043,
+   "startTimestamp": 1791996300,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2058,
+    "name": "LASK"
+   },
+   "awayTeam": {
+    "id": 44,
+    "name": "Liverpool FC"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16652030,
+   "startTimestamp": 1791904500,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 853572,
+    "name": "Al-Saqer"
+   },
+   "awayTeam": {
+    "id": 213003,
+    "name": "Al Jabalin"
+   },
+   "tournament": {
+    "name": "Division 1",
+    "priority": 0,
+    "category": {
+     "name": "Saudi Arabia"
+    },
+    "uniqueTournament": {
+     "id": 2120,
+     "name": "First Division League",
+     "userCount": 7537
+    }
+   },
+   "roundInfo": {
+    "round": 7
+   }
+  },
+  {
+   "id": 16938974,
+   "startTimestamp": 1791996300,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 2959,
+    "name": "Feyenoord"
+   },
+   "awayTeam": {
+    "id": 2704,
+    "name": "Como"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  },
+  {
+   "id": 16938852,
+   "startTimestamp": 1792004400,
+   "status": {
+    "type": "notstarted",
+    "description": "Not started"
+   },
+   "homeTeam": {
+    "id": 40,
+    "name": "Aston Villa"
+   },
+   "awayTeam": {
+    "id": 3052,
+    "name": "Fenerbahçe"
+   },
+   "tournament": {
+    "name": "UEFA Champions League",
+    "priority": 719,
+    "category": {
+     "name": "Europe"
+    },
+    "uniqueTournament": {
+     "id": 7,
+     "name": "UEFA Champions League",
+     "userCount": 1117741
+    }
+   },
+   "roundInfo": {
+    "round": 2
+   }
+  }
+ ]
+}
