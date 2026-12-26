@@ -20,6 +20,7 @@ function presets(available: number): Preset[] {
     ["Sûr", { factor: 2, size: 5, style: "all", minProb: 0.8, count: 1 }],
     ...(series ? [[`${series} × 10 matchs`, { factor: 10, size: 10, style: "all", minProb: 0, count: series }] as Preset] : []),
     ...(all > 10 ? [[`${all} matchs`, { factor: 2000, size: all, style: "all", minProb: all > 50 ? 0.8 : 0, count: 1 }] as Preset] : []),
+    ["Scores + nuls", { factor: 1000, size: Math.min(5, available), style: "mixed", minProb: 0, count: 1 }],
     ["3 scores exacts", { factor: 300, size: 3, style: "score", minProb: 0, count: 1 }],
   ];
 }
@@ -43,10 +44,12 @@ export function TicketView({ picks, onSave }: { picks: Leg[]; onSave: (t: SavedT
     () => buildPool(picks.filter((p) => !excluded.has(p.matchId)), live.style, live.minProb),
     [picks, excluded, live.style, live.minProb]);
   const limit = Math.min(100, Math.floor(pool.length / live.count));
-  const size = Math.min(live.size, limit);
+  const mixed = live.style === "mixed";
+  const least = mixed ? 2 : 1;
+  const size = Math.min(Math.max(live.size, least), limit);
   const target = Math.max(1, live.gain / live.stake);
-  const tickets = useMemo(() => buildSeries(pool, size, target, live.count), [pool, size, target, live.count]);
-  const better = useMemo(() => bestSize(pool, target, Math.min(20, limit)), [pool, target, limit]);
+  const tickets = useMemo(() => buildSeries(pool, size, target, live.count, mixed), [pool, size, target, live.count, mixed]);
+  const better = useMemo(() => bestSize(pool, target, Math.min(20, limit), mixed), [pool, target, limit, mixed]);
 
   const ticket: Ticket | undefined = tickets[Math.min(shown, tickets.length - 1)];
   const anyWin = 1 - tickets.reduce((x, t) => x * (1 - t.prob), 1);
@@ -83,8 +86,8 @@ export function TicketView({ picks, onSave }: { picks: Leg[]; onSave: (t: SavedT
         </div>
         <label className="block">
           <span className="flex items-baseline justify-between"><span className="text-[15px] text-mute">Matchs</span><span className="wide text-2xl">{size}</span></span>
-          <input type="range" className="range" min={1} max={Math.max(1, limit)} value={Math.max(1, size)} disabled={limit < 2}
-            style={{ "--at": `${limit > 1 ? ((size - 1) / (limit - 1)) * 100 : 100}%` } as React.CSSProperties}
+          <input type="range" className="range" min={least} max={Math.max(least, limit)} value={Math.max(least, size)} disabled={limit <= least}
+            style={{ "--at": `${limit > least ? ((size - least) / (limit - least)) * 100 : 100}%` } as React.CSSProperties}
             onChange={(e) => change({ size: Number(e.target.value) })} />
         </label>
         <details open={wideScreen} className="group">
@@ -92,9 +95,9 @@ export function TicketView({ picks, onSave }: { picks: Leg[]; onSave: (t: SavedT
             Réglages<ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180" />
           </summary>
           <div className="space-y-8 pt-3 lg:pt-0">
-        <Segmented label="Type de pari" value={plan.style} onChange={(style) => change({ style, minProb: style === "score" ? 0 : plan.minProb })}
-          options={[["all", "Tous"], ["result", "Résultat"], ["goals", "Buts"], ["score", "Score"]]} />
-        {plan.style !== "score" && (
+        <Segmented label="Type de pari" value={plan.style} onChange={(style) => change({ style, minProb: style === "score" || style === "mixed" ? 0 : plan.minProb })}
+          options={[["all", "Tous"], ["result", "1N2"], ["goals", "Buts"], ["score", "Score"], ["mixed", "Score + nul"]]} />
+        {plan.style !== "score" && plan.style !== "mixed" && (
           <div>
             <p className="mb-2 text-[15px] text-mute">Fiabilité par match</p>
             <Segmented label="Fiabilité par match" value={plan.minProb} onChange={(minProb) => change({ minProb })}
@@ -106,7 +109,7 @@ export function TicketView({ picks, onSave }: { picks: Leg[]; onSave: (t: SavedT
       </section>
 
       {!ticket ? (
-        <Empty title={limit < 1 ? "Pas assez de matchs pour ce réglage" : "Gain hors d'atteinte avec ce réglage"}>
+        <Empty title={limit < least ? "Pas assez de matchs pour ce réglage" : "Gain hors d'atteinte avec ce réglage"}>
           {plan.minProb > 0 && <button className={secondary} onClick={() => change({ minProb: 0 })}>Fiabilité libre</button>}
           {plan.count > 1 && <button className={secondary} onClick={() => change({ count: 1 })}>Un seul ticket</button>}
         </Empty>

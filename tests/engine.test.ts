@@ -65,6 +65,26 @@ test("proche de l'optimum trouvé par force brute", () => {
   }
 });
 
+test("scores + nuls : moitié-moitié et optimal", () => {
+  const picks = sampleMatches(120).flatMap(picksFor);
+  for (const [size, target] of [[2, 1], [5, 1000], [5, 20000], [20, 1]]) {
+    const t = buildTicket(buildPool(picks, "mixed"), size, target, true)!;
+    assert.equal(t.legs.filter((l) => l.market === "X").length, Math.ceil(size / 2));
+    assert.equal(t.legs.filter((l) => l.market[0] === "S").length, Math.floor(size / 2));
+    assert.equal(new Set(t.legs.map((l) => l.matchId)).size, size);
+    assert.ok(t.odds >= target * 0.999);
+  }
+  const pool = buildPool(sampleMatches(8).flatMap(picksFor), "mixed");
+  let best = 0;
+  for (const a of pool) for (const b of pool) for (const c of pool) {
+    if (a === b || a === c || b === c) continue;
+    const s = Math.max(...a.filter((x) => x.leg.market[0] === "S").map((x) => x.leg.prob));
+    best = Math.max(best, s * b.find((x) => x.leg.market === "X")!.leg.prob * c.find((x) => x.leg.market === "X")!.leg.prob);
+  }
+  near(buildTicket(pool, 3, 1, true)!.prob / best, 1, 1e-9);
+  assert.equal(buildTicket(pool, 1, 1, true), null);
+});
+
 test("une série ne partage aucun match", () => {
   const s = buildSeries(buildPool(sampleMatches(120).flatMap(picksFor), "all"), 10, 5, 10);
   const ids = s.flatMap((t) => t.legs.map((l) => l.matchId));

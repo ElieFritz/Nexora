@@ -10,7 +10,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
     <div role="radiogroup" aria-label={label} className="flex rounded-full bg-soft p-1">
       {options.map(([v, text]) => (
         <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => onChange(v)}
-          className={`relative h-10 flex-1 whitespace-nowrap rounded-full px-3 text-[15px] font-medium transition-colors ${v === value ? "text-bg" : "text-mute hover:text-ink"}`}>
+          className={`relative h-10 flex-1 whitespace-nowrap rounded-full px-1.5 text-[15px] sm:px-3 font-medium transition-colors ${v === value ? "text-bg" : "text-mute hover:text-ink"}`}>
           {v === value && <motion.span layoutId={id} className="absolute inset-0 rounded-full bg-ink" />}
           <span className="relative">{text}</span>
         </button>
