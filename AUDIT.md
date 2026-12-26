@@ -41,4 +41,3 @@ Buts par match : 2,68 en réalité, 6,86 selon l'ancien moteur, 2,70 selon Nexor
 - Le moteur lit le marché, il ne le bat pas : en moyenne, la marge du bookmaker reste perdue.
 - Seules les cotes 1N2 et +/- 2,5 buts sont historiques. Les autres (`≈`) sont estimées : les taux de réussite sont vérifiés, pas les gains.
 - Le module Courses n'a pas pu être vérifié, faute de résultats historiques.
-- `app.py` (ancienne version Streamlit) contient toujours l'ancien moteur.
