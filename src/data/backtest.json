@@ -1,0 +1,157 @@
+{
+ "matches": 53270,
+ "from": "2019-07-26",
+ "to": "2026-05-31",
+ "goals": {
+  "real": 2.68,
+  "nexora": 2.7,
+  "legacy": 6.86
+ },
+ "logloss": {
+  "nexora": 1.0019,
+  "legacy": 1.1693
+ },
+ "bands": {
+  "nexora": [
+   {
+    "from": 0.5,
+    "n": 120167,
+    "claimed": 0.5449,
+    "hit": 0.544
+   },
+   {
+    "from": 0.6,
+    "n": 62668,
+    "claimed": 0.6478,
+    "hit": 0.6508
+   },
+   {
+    "from": 0.7,
+    "n": 63642,
+    "claimed": 0.7496,
+    "hit": 0.7512
+   },
+   {
+    "from": 0.8,
+    "n": 57063,
+    "claimed": 0.8497,
+    "hit": 0.855
+   },
+   {
+    "from": 0.9,
+    "n": 17135,
+    "claimed": 0.9214,
+    "hit": 0.9274
+   }
+  ],
+  "legacy": [
+   {
+    "from": 0.5,
+    "n": 12312,
+    "claimed": 0.5601,
+    "hit": 0.4412
+   },
+   {
+    "from": 0.6,
+    "n": 27658,
+    "claimed": 0.6534,
+    "hit": 0.4329
+   },
+   {
+    "from": 0.7,
+    "n": 35850,
+    "claimed": 0.7557,
+    "hit": 0.5792
+   },
+   {
+    "from": 0.8,
+    "n": 49795,
+    "claimed": 0.8538,
+    "hit": 0.5584
+   },
+   {
+    "from": 0.9,
+    "n": 194146,
+    "claimed": 0.9581,
+    "hit": 0.5593
+   }
+  ]
+ },
+ "levels": [
+  {
+   "min": 0.7,
+   "n": 53270,
+   "hit": 0.7351,
+   "odds": 1.311,
+   "payback": 0.962
+  },
+  {
+   "min": 0.8,
+   "n": 53270,
+   "hit": 0.854,
+   "odds": 1.155,
+   "payback": 0.985
+  },
+  {
+   "min": 0.9,
+   "n": 53270,
+   "hit": 0.928,
+   "odds": 1.072,
+   "payback": 0.995
+  }
+ ],
+ "tickets": [
+  {
+   "name": "5 matchs sûrs",
+   "size": 5,
+   "target": 2,
+   "n": 1440,
+   "won": 674,
+   "expected": 668.1,
+   "legHit": 0.8621,
+   "best": 5,
+   "payback": 0.946
+  },
+  {
+   "name": "10 matchs, x10",
+   "size": 10,
+   "target": 10,
+   "n": 1162,
+   "won": 101,
+   "expected": 99.02,
+   "legHit": 0.8262,
+   "best": 10,
+   "payback": 0.886
+  },
+  {
+   "name": "3 scores exacts",
+   "size": 3,
+   "target": 200,
+   "n": 1633,
+   "won": 4,
+   "expected": 4.15,
+   "legHit": 0.1457,
+   "best": 3,
+   "payback": 0.607
+  },
+  {
+   "name": "100 matchs",
+   "size": 100,
+   "target": 1000,
+   "n": 151,
+   "won": 0,
+   "expected": 0.07,
+   "legHit": 0.9289,
+   "best": 98,
+   "payback": 0
+  }
+ ],
+ "split": {
+  "days": 151,
+  "anyWon": 92,
+  "expected": 88.4,
+  "tickets": 1510,
+  "won": 124,
+  "payback": 0.831
+ }
+}

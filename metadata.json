@@ -1,6 +1,6 @@
 {
-  "name": "QuantBet Stochastique & PMUC",
-  "description": "Moteur d'ingénierie quantitative et modélisation stochastique (Poisson, Dixon-Coles, Plackett-Luce & Henery) pour paris sportifs et hippiques, arbitrage financier, critère de Kelly et simulations Monte-Carlo.",
+  "name": "Nexora",
+  "description": "Compose le ticket le plus probable pour le gain visé.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

@@ -15,6 +15,9 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
+    "strict": true,
+    "resolveJsonModule": true,
+    "types": ["node", "vite/client"],
     "paths": {
       "@/*": [
         "./*"

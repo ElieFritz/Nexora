@@ -1,1 +1,52 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --c-bg: light-dark(#ffffff, #131214);
+  --c-soft: light-dark(#f3f2f4, #1f1d21);
+  --c-line: light-dark(#e2e0e4, #343137);
+  --c-ink: light-dark(#141214, #f6f4f6);
+  --c-mute: light-dark(#69646d, #a39da8);
+  --c-win: light-dark(#0b7a45, #4fd08d);
+}
+
+@theme inline {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-bg: var(--c-bg);
+  --color-soft: var(--c-soft);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-mute: var(--c-mute);
+  --color-win: var(--c-win);
+  --color-slip: #ff5c3e;
+  --color-slip-ink: #141214;
+}
+
+@layer base {
+  body {
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(6px); }
+}
+
+@utility wide { font-stretch: 118%; font-weight: 760; letter-spacing: -0.03em; }
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+/* Bord perforé du ticket. */
+@utility slip-edge {
+  --r: 7px;
+  mask: radial-gradient(var(--r) at 50% 0, #0000 98%, #000) 50% 0 / calc(var(--r) * 3) 51% repeat-x,
+    radial-gradient(var(--r) at 50% 100%, #0000 98%, #000) 50% 100% / calc(var(--r) * 3) 51% repeat-x;
+}
+
+.range { appearance: none; width: 100%; height: 44px; background: none; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--c-ink) var(--at), var(--c-line) var(--at)); }
+.range::-moz-range-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--c-ink) var(--at), var(--c-line) var(--at)); }
+.range::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--c-ink); border: 5px solid var(--c-bg); box-shadow: 0 0 0 2px var(--c-ink); }
+.range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--c-ink); border: 5px solid var(--c-bg); box-shadow: 0 0 0 2px var(--c-ink); }
